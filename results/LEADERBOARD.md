@@ -2,4 +2,9 @@
 
 Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. Yalnızca **aynı örneklemdeki** sonuçlar birbiriyle karşılaştırılabilir. Ölçü: kapalı etiket doğruluğu, `differential_reasoning` hariç (bkz. docs/DENEY_PROTOKOLU.md). Taban: her soru türü için train'deki en sık etiket.
 
-_Henüz sonuç yok. İlk `metrics.json` dosyasını `models/<model>/results/<sahip>_<koşu>/` altına ekle._
+## test_pilot_50 (test, 289 soru) · taban mikro 0.5606 / makro 0.5236
+
+| # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
+|---:|---|---|---|---:|---:|---|---:|---|
+| 1 | qwen3vl_lora | baha | [zeroshot_testpilot](../models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json) | 0.654 | 0.657 | ✅ | 0.0% | 2026-11-18 |
+

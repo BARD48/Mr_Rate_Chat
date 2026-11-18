@@ -19,7 +19,8 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 
 | Koşu | Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (makro / mikro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
-| | | | | | | | | | |
+| [baha_zeroshot_testpilot](results/baha_zeroshot_testpilot/metrics.json) | test_pilot_50 (289 soru) | sıfır atış | 2 seri × 5 kesit × 2 çalışma, rijit hizalı, 2B, 384 px | 0,654 | 0,657 | 0,524 / 0,561 | %0 | L4, 8B 4-bit, ~30 dk | Tabanı geçti; zayıf: lesion_location (0,43), surgical_status (0,13) |
+| baha_lora150_testpilot | test_pilot_50 | LoRA (train_pilot_150, 2 epoch) | aynı | | | | | L4 | eğitim sürüyor |
 
 ## Notlar
 
