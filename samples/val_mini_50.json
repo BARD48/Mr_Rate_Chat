@@ -1,0 +1,7 @@
+{
+ "n_pairs": 50,
+ "split": "val",
+ "seed": 20261118,
+ "strategy": "stratified",
+ "note": "istem/ayar denemeleri icin"
+}

@@ -1,0 +1,95 @@
+"""Ortak değerlendirme. Bütün modeller bununla ölçülür; sonuçlar ancak böyle karşılaştırılabilir.
+
+Kural: ölçü answer_label doğruluğu; differential_reasoning (açık uçlu) hariç; eksik tahmin yanlış sayılır;
+mikro (genel) ve makro (soru türü ortalaması) doğruluk raporlanır; her zaman en sık etiket tabanıyla birlikte.
+
+Komut satırı:
+    python -m mrvqa.evaluate tahminler.jsonl --qa-dir <klasör> [--split test] [--sample samples/test_mini_100.txt]
+    python -m mrvqa.evaluate --baseline --qa-dir <klasör>
+"""
+import argparse
+import collections
+import json
+import os
+import sys
+
+from .data import OPEN_ENDED, load_split, majority_labels
+from .sampling import load_sample
+
+
+def read_predictions(path):
+    """{qa_id: pred_label}; bozuk (yarım yazılmış) satırlar atlanır."""
+    out = {}
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            p = r.get('pred_label')
+            out[r['qa_id']] = str(p).strip().lower() if p is not None else None
+    return out
+
+
+def score(gold_records, pred):
+    """gold_records: değerlendirilecek kayıtlar; pred: {qa_id: etiket}. Sonuç sözlüğü döner."""
+    gold = [r for r in gold_records if r['question_type'] not in OPEN_ENDED]
+    by = collections.defaultdict(lambda: dict(correct=0, n=0, missing=0))
+    for r in gold:
+        p = pred.get(r['qa_id'])
+        b = by[r['question_type']]
+        b['n'] += 1
+        b['missing'] += p is None
+        b['correct'] += p == str(r['answer_label']).lower()
+    per_type = {q: dict(v, accuracy=round(v['correct'] / v['n'], 4)) for q, v in by.items()}
+    n = sum(v['n'] for v in by.values())
+    return dict(n=n, micro=round(sum(v['correct'] for v in by.values()) / max(n, 1), 4),
+                macro=round(sum(v['accuracy'] for v in per_type.values()) / max(len(per_type), 1), 4),
+                missing=sum(v['missing'] for v in by.values()), per_type=per_type)
+
+
+def baseline(gold_records, train_records):
+    major = majority_labels(train_records)
+    return score(gold_records, {r['qa_id']: major.get(r['question_type']) for r in gold_records})
+
+
+def report(result, base=None, title=''):
+    lines = [f'{title} | {result["n"]} soru (differential_reasoning hariç), eksik tahmin {result["missing"]}',
+             f'{"soru türü":24s} {"n":>6s} {"doğruluk":>9s}' + (f' {"taban":>7s}' if base else '')]
+    for q, v in sorted(result['per_type'].items(), key=lambda kv: -kv[1]['n']):
+        lines.append(f'{q:24s} {v["n"]:6d} {v["accuracy"]:9.3f}' + (f' {base["per_type"][q]["accuracy"]:7.3f}' if base else ''))
+    lines.append(f'\nmikro doğruluk: {result["micro"]:.3f}' + (f'   (taban {base["micro"]:.3f})' if base else ''))
+    lines.append(f'makro doğruluk: {result["macro"]:.3f}' + (f'   (taban {base["macro"]:.3f})' if base else ''))
+    return '\n'.join(lines)
+
+
+def main(argv=None):
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
+    ap = argparse.ArgumentParser()
+    ap.add_argument('pred', nargs='?')
+    ap.add_argument('--qa-dir', required=True)
+    ap.add_argument('--split', default='test', choices=['test', 'val'])
+    ap.add_argument('--sample', help='örneklem dosyası (case_id listesi); verilmezse bölümün tamamı')
+    ap.add_argument('--baseline', action='store_true')
+    ap.add_argument('--out', help='sonucu JSON olarak yaz')
+    a = ap.parse_args(argv)
+    gold = load_split(a.qa_dir, a.split)
+    if a.sample:
+        keep = set(load_sample(a.sample))
+        gold = [r for r in gold if r['case_id'] in keep]
+    base = baseline(gold, load_split(a.qa_dir, 'train'))
+    if a.baseline:
+        res, title = base, 'en sık etiket tabanı (train)'
+    elif a.pred:
+        res, title = score(gold, read_predictions(a.pred)), os.path.basename(a.pred)
+    else:
+        ap.error('tahmin dosyası ya da --baseline ver')
+    print(report(res, None if a.baseline else base, f'{title} | {a.split}' + (f' | {a.sample}' if a.sample else '')))
+    if a.out:
+        with open(a.out, 'w', encoding='utf-8') as f:
+            json.dump(dict(result=res, baseline=base, split=a.split, sample=a.sample), f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()
