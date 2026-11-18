@@ -159,6 +159,14 @@ class TestMRIPrep(unittest.TestCase):
         self.assertTrue(os.path.exists(pp) and os.path.exists(cp) and vqc['aligned'])
         import nibabel as nib
         self.assertEqual(nib.load(pp).shape, nib.load(cp).shape)
+        # kopma sonrası: manifest'te kayıtlı ama Drive'a yazılamamış PNG yeniden üretilir
+        os.remove(pr[-1]); os.remove(prep2.views(self.rec)[0][2][0])
+        prep3 = MRIPrep(self.root, self.cache, slices_per_series=3, img_size=64, align=True)
+        prep3.prepare([self.rec], workers=1)
+        self.assertTrue(os.path.exists(pr[-1]))
+        prep4 = MRIPrep(self.root, self.cache, slices_per_series=3, img_size=64, align=False)
+        prep4.prepare([self.rec], workers=1)
+        self.assertTrue(all(os.path.exists(p) for p in prep4.views(self.rec)[0][1] + prep4.views(self.rec)[0][2]))
         # çalışma klasörü dışa aktarma
         d = prep.export_study(self.rec['images']['current_archive'])
         self.assertTrue(os.path.exists(os.path.join(d, 'flair-raw-axi.nii.gz')))

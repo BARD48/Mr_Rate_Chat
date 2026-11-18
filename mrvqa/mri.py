@@ -60,6 +60,10 @@ def orient(a2d, axis):
     return np.fliplr(a) if axis in (1, 2) else a
 
 
+def files_ok(paths):
+    return bool(paths) and all(os.path.exists(p) for p in paths)
+
+
 def window(vol):
     fg = vol[vol > 0]
     return np.percentile(fg, [1, 99.5]) if fg.size else (0.0, 1.0)
@@ -81,7 +85,17 @@ class MRIPrep:
         self.seed, self.max_rot, self.max_shift, self.min_gain = seed, max_rot_deg, max_shift_mm, min_gain
         self.tag = f's{slices_per_series}_px{img_size}'          # farklı ayarların kesitleri karışmasın
         self._lock = threading.Lock()
+        self._mlock = threading.Lock()
         self.SL, self.PAIR = {}, {}
+
+    def _write_manifest(self, manifest, updates):
+        """Güncellemeyi diskteki manifest'e birleştirerek yazar (başka bir iş parçacığı arada yazmış olabilir)."""
+        with self._mlock:
+            cur = json.load(open(manifest)) if os.path.exists(manifest) else {}
+            cur.update(updates)
+            with open(manifest, 'w') as f:
+                json.dump(cur, f)
+            return cur
 
     # ---------- hangi seriler ----------
     def wanted_series(self, r):
@@ -117,7 +131,8 @@ class MRIPrep:
         os.makedirs(out_dir, exist_ok=True)
         manifest = f'{out_dir}/manifest.json'
         have = json.load(open(manifest)) if os.path.exists(manifest) else {}
-        todo = [s for s in series_list if s not in have]
+        # PNG'leri eksik kayıt (kopma) yeniden çıkarılır; [] = çalışmada bu seri yok
+        todo = [s for s in series_list if s not in have or (have[s] and not files_ok(have[s]))]
         if not todo:
             return have
         with zipfile.ZipFile(os.path.join(self.data_root, archive)) as zf:
@@ -143,9 +158,7 @@ class MRIPrep:
                     self._to_png(np.take(vol, k, axis=axis), lo, hi, p, axis)
                     paths.append(p)
                 have[s] = paths
-        with open(manifest, 'w') as f:
-            json.dump(have, f)
-        return have
+        return self._write_manifest(manifest, {s: have[s] for s in todo})
 
     # ---------- hizalı, çift başına ----------
     def _sitk_from_member(self, zf, member):
@@ -245,7 +258,9 @@ class MRIPrep:
         manifest = f'{out_dir}/manifest.json'
         have = json.load(open(manifest)) if os.path.exists(manifest) else {}
         if series in have:
-            return have[series]
+            res = have[series]
+            if not (res['qc'].get('ok') and res['prior']) or files_ok(res['prior'] + res['current']):
+                return res      # önbellekte; QC'den geçmiş kayıt ancak bütün PNG'leri varsa kullanılır
         t0 = time.time()
         (preal, pimg), (creal, cimg) = self._load_pair(r, series).values()
         if pimg is None or cimg is None:
@@ -272,9 +287,8 @@ class MRIPrep:
                               f'{out_dir}/qc_{series}.png', axis)
         res['qc']['seconds'] = round(time.time() - t0, 1)
         have[series] = res
+        self._write_manifest(manifest, {series: res})
         with self._lock:
-            with open(manifest, 'w') as f:
-                json.dump(have, f)
             with open(f'{self.cache}/align_log.jsonl', 'a') as f:
                 f.write(json.dumps(dict(case=case_id, series=series, **res['qc'])) + '\n')
         return res
