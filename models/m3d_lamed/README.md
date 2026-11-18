@@ -9,9 +9,9 @@
 | **Notebook** | [`starter.ipynb`](starter.ipynb) |
 
 ## İlk adımlar
-1. Hacimler starter'da hazır (`VOLS`: hizalı önceki + güncel NIfTI).
+1. Hacimler starter'da hazır (`M3DLaMed.prepare` → `self.vols`: hizalı önceki + güncel NIfTI).
 2. İki hacmin modele nasıl verileceğine karar ver ve yaz.
-3. `predict` fonksiyonunu doldur.
+3. `M3DLaMed` sınıfının `load` ve `predict` yöntemlerini doldur.
 
 ## Sonuçlar
 

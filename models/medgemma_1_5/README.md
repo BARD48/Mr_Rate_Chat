@@ -10,7 +10,7 @@
 
 ## İlk adımlar
 1. Hugging Face'te model koşullarını kabul et, Colab Secrets'a `HF_TOKEN` ekle.
-2. `starter.ipynb` model hücresi dolu: önce `val_mini_50` ile 5–10 cevabı elle kontrol et.
+2. `starter.ipynb` model hücresi (`MedGemma` sınıfı) dolu: önce `val_mini_50` ile 5–10 cevabı elle kontrol et.
 3. Sıfır atış: `val_mini_50` → `test_mini_100`. Ardından LoRA (Qwen pilotundaki eğitim hücresi uyarlanabilir).
 
 ## Sonuçlar

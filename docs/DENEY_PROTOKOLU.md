@@ -11,7 +11,7 @@ Herkes aynı kurala uyarsa sonuçlar tek bir tabloda karşılaştırılabilir. B
 2. **Eğitim yalnızca train ile yapılır.** Val ve test kayıtları eğitime, retrieval havuzuna ya da az atışlı (few-shot) örneklere girmez.
 3. **Cevap içeren alanlar girdi olmaz.** `answer`, `answer_label`, `evidence`, `audit`, `measurement`, `location` modele verilmez (`mrvqa.data.model_input`).
 4. **Ölçü ortak.**
-   - Ölçüyü `mrvqa.evaluate` (notebook'larda `Run.finish`) hesaplar.
+   - Ölçüyü `mrvqa.evaluate` (notebook'larda `Experiment.run`) hesaplar.
    - Kapalı etiket doğruluğu mikro ve makro olarak raporlanır.
    - `differential_reasoning` hariç tutulur.
    - Eksik tahmin yanlış sayılır.
@@ -37,11 +37,13 @@ Herkes aynı kurala uyarsa sonuçlar tek bir tabloda karşılaştırılabilir. B
 ### Kendi örneklemin
 
 ```python
-ids = sampling.make_sample(S['test'], n_pairs=100, seed=20261118, strategy='stratified',
-                           question_types=None, distractor=None, sequence_focus=['T1c'], min_interval_days=None)
-sampling.save_sample(ids, f'{REPO_DIR}/samples/<adin>_<aciklama>_<n>', split='test', seed=20261118,
-                     strategy='stratified', note='ne için seçtiğin')
+# notebook'ta: samples/<ad>.txt ve .json dosyalarını yazar ve deneyi bu örneklemle sürdürür
+exp.make_sample('<adin>_<aciklama>_<n>', n_pairs=100, seed=20261118, strategy='stratified',
+                question_types=None, distractor=None, sequence_focus=['T1c'], min_interval_days=None,
+                note='ne için seçtiğin')
 ```
+
+Aynı işin işlev hâli: `mrvqa.sampling.make_sample(...)` ve `save_sample(...)`.
 
 - **Ad biçimi:** `<adin>_<aciklama>_<n>`, ör. `murat_t1c_100` ya da `ibrahim_distractor_80`.
 - **Repoya ekle:** Hem `.txt` hem `.json` dosyasını commit et ki başkaları aynı örneklemle karşılaştırabilsin.
@@ -54,16 +56,18 @@ sampling.save_sample(ids, f'{REPO_DIR}/samples/<adin>_<aciklama>_<n>', split='te
 
 | Ayar | Varsayılan | Not |
 |---|---|---|
-| `ALIGN` | `True` | Önceki çekim güncel çekime rijit hizalanır; QC geçmezse hizalamasız |
-| `SLICES_PER_SERIES` | 5 | Seri başına kesit (önceki ve güncel için ayrı ayrı) |
-| `MAX_SERIES` | 2 | Soru başına en fazla seri (`relevant_series` sırasıyla) |
-| `IMG_SIZE` | 384 | Kare PNG; 32'nin katı |
+| `align` | `True` | Önceki çekim güncel çekime rijit hizalanır; QC geçmezse hizalamasız |
+| `slices_per_series` | 5 | Seri başına kesit (önceki ve güncel için ayrı ayrı) |
+| `max_series` | 2 | Soru başına en fazla seri (`relevant_series` sırasıyla) |
+| `img_size` | 384 | Kare PNG; 32'nin katı |
+
+Hepsi `ExperimentConfig` alanıdır (notebook'ta ayar hücresi).
 
 Önbellek ayarlara göre ayrılır (ör. `slices_aligned_s5_px384/`). Varsayılanı değiştirirsen yeni kesitler çıkarılır, eskiler bozulmaz; değişikliği sonuç raporunda yaz.
 
 ## 4. Koşu adlandırma ve dosyalar
 
-`RUN_NAME` = `<yöntem>_<örneklem>`. Örnekler: `zeroshot_valmini`, `zeroshot_testmini`, `lora150_valmini`, `noalign_testmini`.
+`run_name` = `<yöntem>_<örneklem>`. Örnekler: `zeroshot_valmini`, `zeroshot_testmini`, `lora150_valmini`, `noalign_testmini`.
 
 | Ne | Nerede | Repoya girer mi? |
 |---|---|---|
@@ -74,7 +78,7 @@ sampling.save_sample(ids, f'{REPO_DIR}/samples/<adin>_<aciklama>_<n>', split='te
 | Kesit/hacim önbelleği | Drive: `mrvqa_cache/` | **Hayır** (MR görüntüsü) |
 | Örneklem dosyaları | `samples/` | Evet |
 
-Aynı `RUN_NAME` ile tekrar çalıştırınca kayıtlı tahminler atlanır, kaldığı yerden devam eder. Yeni bir deneme için yeni bir ad ver.
+Aynı `run_name` ile tekrar çalıştırınca kayıtlı tahminler atlanır, kaldığı yerden devam eder. Yeni bir deneme için yeni bir ad ver.
 
 ## 5. Sonuç raporlama
 
@@ -88,15 +92,19 @@ Her koşudan sonra:
    - GPU ve süre;
    - girdi tasarımı: kaç seri ve kesit, hizalı mı, 2B mi 3B mi.
 3. Ortak tabloyu güncelle: `python scripts/update_leaderboard.py` → [results/LEADERBOARD.md](../results/LEADERBOARD.md).
+4. PR aç (bkz. [CONTRIBUTING.md, 6. bölüm](../CONTRIBUTING.md#6-sonuç-eklemek)).
 
 **Her zaman sıfır atış sonucunu da raporla**; ince ayarın katkısı ancak böyle görülür.
 
 ## 6. Git çalışma düzeni
 
-- **Dal:** Herkes kendi dalında çalışır: `<adin>/<model>`, ör. `ibrahim/medgemma_1_5`. `main`e PR ile girilir.
-- **Notebook çıktıları:** Commit etmeden önce notebook çıktılarını **temizle** (Colab: *Düzenle → Çıktıların tümünü temizle*; yerelde `jupyter nbconvert --clear-output --inplace <dosya>`). Çıktılarda MR kesitleri, soru metinleri ve rapor alıntıları olabilir; bunlar repoya girmemeli.
-- **Veri:** `.gitignore` veri ve görüntü dosyalarını engeller; yine de `git status` ile kontrol et.
-- **Ortak kod:** `mrvqa/` paketinde bir değişiklik herkesi etkiler. Ayrı bir PR aç ve `python -m unittest discover tests` geçsin.
+Ayrıntı ve gerekçeler: [CONTRIBUTING.md](../CONTRIBUTING.md). Özet:
+
+- **Dal:** Herkes kendi dalında çalışır: model işi `<adin>/<model>` (ör. `ibrahim/medgemma_1_5`), ortak kod ya da belge `<adin>/<konu>`. `main`e doğrudan push edilmez; PR ile girilir, CI yeşil ve kod sahibinin onayı gerekir.
+- **Commit mesajı:** `<tür>(<kapsam>): <açıklama>`, ör. `results(medgemma_1_5): zeroshot_valmini`.
+- **Notebook çıktıları:** Çıktılarda MR kesitleri, soru metinleri ve rapor alıntıları olabilir; repoya girmez. `pre-commit install` yaptıysan commit'te otomatik temizlenir; Colab'dan kaydederken *Düzenle → Çıktıların tümünü temizle*. CI temiz olmayan notebook'u reddeder.
+- **Veri:** `.gitignore` ve pre-commit'in veri engeli veri, görüntü, tahmin ve ağırlık dosyalarını durdurur; yine de `git status` ile kontrol et.
+- **Ortak kod:** `mrvqa/` paketinde bir değişiklik herkesi etkiler. Ayrı bir PR aç; `pytest` ve `pre-commit run --all-files` geçsin; deneyin anlamını (istem, etiketler, ölçü, örneklemler, görüntü hazırlığı) değiştirme; CHANGELOG'a yaz.
 
 ## 7. Colab kurulumu (bir kez)
 

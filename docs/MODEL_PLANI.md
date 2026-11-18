@@ -30,9 +30,9 @@ Listede olmayan bir modeli denemek için: `models/_sablon/` klasörünü kopyala
 
 | Yol | Nasıl çalışır | Modeller | Ortak parçalar |
 |---|---|---|---|
-| **1. yol: doğrudan soru-cevap** | Model önceki + güncel görüntüleri ve soruyu görür, `Label: <etiket>` ile cevaplar | Qwen3-VL, MedGemma, M3D-LaMed | `MRIPrep` (kesit/hacim), `prompts.chat_messages` |
-| **2. yol: rapor → cevap** | Model her çalışma için bulgu (ya da çift için değişim raporu) yazar; **ortak metin cevaplayıcı** (`mrvqa.answerer.TextAnswerer`, Qwen3-8B) bu metinlerden soruyu cevaplar | NeuroVFM-LLM, AutoRG-Brain, BrainDiff, PIRTA, Brainfound | `MRIPrep.export_study` / `export_pair_volumes`, `prompts.text_only_prompt`, `TextAnswerer` |
-| **3. yol: ölçüm → rapor → cevap** | Segmentasyon + ölçüm (hacim, çap) → yapılandırılmış kanıt → rapor → cevap | BTReport | Tümör segmentasyonu ayrıca gerekir |
+| **1. yol: doğrudan soru-cevap** | Model önceki + güncel görüntüleri ve soruyu görür, `Label: <etiket>` ile cevaplar | Qwen3-VL, MedGemma, M3D-LaMed | `VQAModel.predict`; görüntüler `ctx.prep.views` (kesit) ya da `ctx.prep.export_pair_volumes` (hacim), istem `ctx.prompts.chat` |
+| **2. yol: rapor → cevap** | Model her çalışma için bulgu (ya da çift için değişim raporu) yazar; **ortak metin cevaplayıcı** (`mrvqa.answerer.TextAnswerer`, Qwen3-8B) bu metinlerden soruyu cevaplar | NeuroVFM-LLM, AutoRG-Brain, BrainDiff, PIRTA, Brainfound | `StudyReportModel.generate_study_report` ya da `PairReportModel.generate_pair_report`; girdi `ctx.prep.export_study` / `export_pair_volumes`; cevap `PromptBuilder.report_answer` + `TextAnswerer` |
+| **3. yol: ölçüm → rapor → cevap** | Segmentasyon + ölçüm (hacim, çap) → yapılandırılmış kanıt → rapor → cevap | BTReport | `MeasurementModel.measure` + `describe`; tümör segmentasyonu ayrıca gerekir |
 
 2. yolda bütün modeller **aynı cevaplayıcıyı** kullanır; böylece fark cevaplayıcıdan değil rapor üreten modelden gelir. 2. yol modelleri soruyu görmeden rapor yazdığı için soru-cevapta dezavantajlıdır. Bu beklenen bir sonuç ve tezde tartışılacak bir karşılaştırma.
 

@@ -122,7 +122,7 @@ Batch, MR-RATE'in veri dağıtım bölmesidir; hastalık grubu ya da train/test 
 
 - **Arşivi elle bulmak:** `mri_sade/<batch>/` klasöründe dosya adını (`<study_uid>_mri_only.zip`) arat.
 - **Drive dosya kimliği:** Soru-cevap kayıtlarında `images.prior_drive_file_id` ve `images.current_drive_file_id` alanlarında var. Bağlantıyı şöyle kurabilirsin: `https://drive.google.com/file/d/<id>`.
-- **Okuma:** Notebook'lar arşivi indirmez. Drive'dan yalnızca gereken seriyi okur (`mrvqa.mri.MRIPrep`) ve sonucu `mrvqa_cache/` altına yazar.
+- **Okuma:** Notebook'lar arşivi indirmez. Drive'dan yalnızca gereken seriyi okur (`mrvqa.MRIPreparer`) ve sonucu `mrvqa_cache/` altına yazar.
 
 ---
 
@@ -133,7 +133,7 @@ Batch, MR-RATE'in veri dağıtım bölmesidir; hastalık grubu ya da train/test 
 | `mrvqa_cache/` | Bir starter ya da `00_ortak_hazirlik` notebook'u ilk çalıştığında | `slices_aligned_s5_px384/<case_id>/` hizalı kesitler ve QC bindirmeleri; `slices_s5_px384/<study_uid>/` hizalamasız kesitler; `volumes/<case_id>/` hizalı NIfTI hacimler; `studies/<study_uid>/` çalışma klasörleri; `align_log.jsonl` | Yeniden üretilir (zaman alır); veri kaybı olmaz |
 | `mrvqa_runs/<model>/<sahip>_<koşu>/` | Bir model notebook'u tahmin yazmaya başladığında | `predictions.jsonl`, `config.json`, `metrics.json`, 2. yolda `generated_reports.json`; ince ayarda checkpoint ve adaptör | **Sonuçlar kaybolur**; silmeden önce `metrics.json`'ı repoya ekle |
 
-Önbellek ortaktır: biri bir örneklemi hazırladıysa, aynı ayarlarla (`SLICES_PER_SERIES`, `IMG_SIZE`) çalışan herkes kesitleri hazır bulur. Bunun için klasöre **düzenleme** yetkisi gerekir. Yalnızca görüntüleme yetkin varsa notebook'ta `Paths(cache_dir='/content/drive/MyDrive/<kendi klasörün>/mrvqa_cache')` yaz.
+Önbellek ortaktır: biri bir örneklemi hazırladıysa, aynı ayarlarla (`ExperimentConfig` içindeki `slices_per_series`, `img_size`) çalışan herkes kesitleri hazır bulur. Bunun için klasöre **düzenleme** yetkisi gerekir. Yalnızca görüntüleme yetkin varsa notebook'ta `Paths(cache_dir='/content/drive/MyDrive/<kendi klasörün>/mrvqa_cache')` yaz.
 
 ---
 
