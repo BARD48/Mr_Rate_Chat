@@ -1,0 +1,41 @@
+name: Deney sonucu / tartışma
+description: Bir koşunun sonucunu paylaş, yorum ya da karar iste
+title: "[sonuç] "
+labels: [sonuç]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sonucu tabloya eklemek için `metrics.json` ile PR aç (CONTRIBUTING.md, 6. bölüm). Bu şablon tartışma içindir.
+        Soru, cevap ya da rapor metni yapıştırma; örnek gerekiyorsa yalnızca `qa_id` yaz.
+  - type: input
+    id: kosu
+    attributes:
+      label: Model / sahip_koşu
+      placeholder: medgemma_1_5 / ibrahim_zeroshot_valmini
+    validations:
+      required: true
+  - type: dropdown
+    id: orneklem
+    attributes:
+      label: Örneklem
+      options:
+        - val_mini_50
+        - test_mini_100
+        - test_pilot_50
+        - val (tamamı)
+        - test (tamamı)
+        - diğer (açıklamada yaz)
+    validations:
+      required: true
+  - type: textarea
+    id: sonuc
+    attributes:
+      label: Sonuç
+      description: Mikro / makro, taban, ayrıştırılamayan oranı, girdi tasarımı, GPU ve süre
+    validations:
+      required: true
+  - type: textarea
+    id: soru
+    attributes:
+      label: Gözlem ya da soru

@@ -1,0 +1,22 @@
+# Kod sahipleri: PR açılınca ilgili kişiden otomatik inceleme istenir (GitHub kullanıcı adları).
+# Dosyanın altındaki satır öncelikli: en son eşleşen kural geçerli.
+# Dağıtım: docs/MODEL_PLANI.md (değişince burayı da güncelle).
+
+# Varsayılan
+*                           @BARD48
+
+# Ortak altyapı
+/mrvqa/                     @BARD48 @demiraay
+/tests/                     @BARD48 @demiraay
+/.github/                   @BARD48 @demiraay
+/pyproject.toml             @BARD48 @demiraay
+/.pre-commit-config.yaml    @BARD48 @demiraay
+
+# Model klasörleri
+/models/qwen3vl_lora/       @BARD48
+/models/braindiff/          @demiraay
+
+# TODO: GitHub kullanıcı adları öğrenilince ilgili satırın yorumunu kaldır.
+# /models/medgemma_1_5/     @<ibrahim-github-adi>
+# /models/neurovfm_llm/     @<murat-github-adi>
+# /models/autorg_brain/     @<muhammed-github-adi>

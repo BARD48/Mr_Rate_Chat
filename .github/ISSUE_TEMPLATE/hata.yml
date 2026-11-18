@@ -1,0 +1,43 @@
+name: Hata bildirimi
+description: Ortak kodda, bir notebook'ta ya da CI'da bir şey bozuk
+title: "[hata] "
+labels: [hata]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lütfen veri, rapor metni ya da MR görüntüsü **yapıştırma** (MR-RATE lisansı). Kimlik gerekiyorsa yalnızca `case_id` yaz.
+  - type: dropdown
+    id: alan
+    attributes:
+      label: Nerede?
+      options:
+        - mrvqa (ortak kod)
+        - Model notebook'u
+        - notebooks/00_ortak_hazirlik
+        - CI / pre-commit
+        - Belgeler
+    validations:
+      required: true
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu, ne bekliyordun?
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Tekrarlama adımları
+      description: Notebook, hücre, ExperimentConfig ayarları
+      render: python
+  - type: textarea
+    id: hata
+    attributes:
+      label: Hata çıktısı
+      render: text
+  - type: input
+    id: ortam
+    attributes:
+      label: Ortam
+      placeholder: Colab A100 / yerel macOS, Python 3.12, mrvqa 0.2.0, commit abc1234
