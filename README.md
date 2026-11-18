@@ -14,6 +14,7 @@ Veri: MR-RATE'ten türetilmiş **20.830 soru-cevap** (5.612 çalışma çifti, 4
 1. **Belgeleri oku:**
    - [docs/VERI_YONERGESI.md](docs/VERI_YONERGESI.md): set, alanlar, etiketler, değerlendirme kuralı
    - [docs/VERI_KAYNAKLARI.md](docs/VERI_KAYNAKLARI.md): verinin kaynağı, bütün bağlantılar, ayrıntılı açıklama
+   - [docs/DRIVE_LINKLERI.md](docs/DRIVE_LINKLERI.md): Drive'daki her klasörün ve dosyanın bağlantısı ve içeriği
    - [docs/DENEY_PROTOKOLU.md](docs/DENEY_PROTOKOLU.md): örneklemler, koşu adları, sonuç raporlama, git düzeni, Colab kurulumu
 2. **Modelini al:** [docs/MODEL_PLANI.md](docs/MODEL_PLANI.md) tablosunda adının yanındaki modele bak. Bir model bir kişide; boşta olanı almak için önce tabloya adını yaz.
 3. **Colab'ı kur (bir kez):** `GH_TOKEN` ve `HF_TOKEN` gizli anahtarlarını ekle, Drive kısayolunu bağla (bkz. protokol, 7. bölüm).
@@ -28,6 +29,7 @@ Mr_Rate_Chat/
 ├── docs/
 │   ├── VERI_YONERGESI.md         setin kullanımı: alanlar, etiketler, değerlendirme
 │   ├── VERI_KAYNAKLARI.md        bütün veri bağlantıları ve verinin ayrıntılı açıklaması
+│   ├── DRIVE_LINKLERI.md         Drive'daki klasör ve dosyaların bağlantıları
 │   ├── DENEY_PROTOKOLU.md        kurallar, örneklemler, koşu adları, git ve Colab kurulumu
 │   ├── MODEL_PLANI.md            hangi model kimde, üç yol, aşamalar
 │   └── literatur/                model inceleme raporu ve hizalama literatürü (PDF)
