@@ -43,6 +43,8 @@ Zorlaştırılmış set (zorlastirilmis_set_20830)   ← modelleri bununla eğit
 
 ### 2.2. Ekibin Drive klasörleri (özel; erişim için Baha'dan paylaşım iste)
 
+Her klasörün ve dosyanın tek tek bağlantısı (28 batch klasörü dahil): [DRIVE_LINKLERI.md](DRIVE_LINKLERI.md).
+
 | Klasör | Drive yolu | İçerik |
 |---|---|---|
 | Zorlaştırılmış set | `Bitirme Projesi/zorlastirilmis_set_20830/` ([klasör](https://drive.google.com/drive/folders/1wkTcIwDAVZKq8HPlcUlzj3fPQ1a09iom)) | `qa_train.jsonl.gz`, `qa_val.jsonl`, `qa_test.jsonl`, `final_metrics.json`, `degerlendir.py`, `VERI_YONERGESI.md` |
