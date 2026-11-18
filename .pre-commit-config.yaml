@@ -1,0 +1,50 @@
+# Kurulum (bir kez):  pip install -e ".[dev]" && pre-commit install
+# Elle çalıştırma:     pre-commit run --all-files
+# Kancalar commit sırasında çalışır; düzelttikleri dosyaları tekrar `git add` edip commit'i yinele.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+        exclude: (\.ipynb$|^samples/)  # örneklem dosyaları save_sample'ın yazdığı gibi kalır
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+        exclude: (\.ipynb$|^samples/)
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.5
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Notebook çıktıları (MR kesitleri, soru metinleri, rapor alıntıları) repoya girmez.
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout
+
+  - repo: local
+    hooks:
+      - id: veri-dosyasi-engeli
+        name: Veri, görüntü ve ağırlık dosyası engeli (MR-RATE lisansı)
+        entry: >-
+          Bu dosya türü repoya girmez (veri, MR görüntüsü, tahmin ya da model ağırlığı; bkz. CONTRIBUTING.md).
+          Commit'ten çıkar: git restore --staged <dosya>
+        language: fail
+        files: >-
+          (?x)(
+            \.(nii|nii\.gz|zip|npy|npz|safetensors|pt|pth|ckpt|bin|dcm)$
+            | (^|/)qa_[^/]*\.jsonl(\.gz)?$
+            | (^|/)predictions[^/]*\.jsonl$
+            | (^|/)generated_reports[^/]*\.json$
+            | ^(?!docs/).*\.(png|jpe?g)$
+          )
