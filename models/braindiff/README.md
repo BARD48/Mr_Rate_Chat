@@ -10,8 +10,8 @@
 
 ## İlk adımlar
 1. Üretim checkpoint'inin indirilebildiğini ve NeuroVFM temel ağırlıklarına erişimi doğrula (literatür raporu bunu doğrulanmamış olarak işaretliyor).
-2. Girdi seçimi: iki çalışma klasörü (`prep.export_study`) ya da hizalı hacimler (`prep.export_pair_volumes`); seçimini README'ye yaz.
-3. `generate_pair_report` fonksiyonunu doldur.
+2. Girdi seçimi: iki çalışma klasörü (`ctx.prep.export_study`) ya da hizalı hacimler (`ctx.prep.export_pair_volumes`); seçimini README'ye yaz.
+3. Starter'daki `BrainDiff` sınıfının (`PairReportModel`) `load` ve `generate_pair_report` yöntemlerini doldur.
 
 ## Sonuçlar
 

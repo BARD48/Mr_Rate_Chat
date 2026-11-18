@@ -11,7 +11,7 @@
 ## İlk adımlar
 1. Tümör segmentasyon maskesi gerekiyor (BraTS biçimi); önce bir segmentasyon modeli seç.
 2. Yalnızca tümörlü çiftlerle örneklem kur (bkz. starter 3b).
-3. `generate_study_report` fonksiyonunu doldur.
+3. Starter'daki `BTReport` sınıfının (`MeasurementModel`) `measure` (maske + ölçüm) ve `describe` (rapor) yöntemlerini doldur.
 
 ## Sonuçlar
 

@@ -10,7 +10,7 @@
 
 ## İlk adımlar
 1. Kod ve ağırlık erişimini doğrula.
-2. `generate_study_report` fonksiyonunu doldur.
+2. Starter'daki `Brainfound` sınıfının `load` ve `generate_study_report` yöntemlerini doldur.
 
 ## Sonuçlar
 

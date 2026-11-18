@@ -9,4 +9,4 @@ Her örneklem iki dosya: `<ad>.txt` (her satırda bir çift kimliği, `case_id`)
 | `test_mini_100` | test | 100 | Standart küçük test (tabakalı: her soru türünden) |
 | `train_pilot_150` | train | 150 | Küçük ince ayar denemeleri |
 
-Kendi örneklemini `mrvqa.sampling.make_sample` ile kur, `save_sample` ile buraya `<adin>_<aciklama>_<n>` adıyla kaydet ve commit et. Ayrıntı: [docs/DENEY_PROTOKOLU.md](../docs/DENEY_PROTOKOLU.md).
+Kendi örneklemini notebook'ta `exp.make_sample('<adin>_<aciklama>_<n>', n_pairs=..., ...)` ile kur (buraya kaydeder; işlev olarak `mrvqa.sampling.make_sample` / `save_sample`) ve commit et. Var olan örneklem dosyaları değiştirilmez. Ayrıntı: [docs/DENEY_PROTOKOLU.md](../docs/DENEY_PROTOKOLU.md).
