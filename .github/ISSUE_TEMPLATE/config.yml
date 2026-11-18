@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Deney protokolü
+    url: https://github.com/BARD48/Mr_Rate_Chat/blob/main/docs/DENEY_PROTOKOLU.md
+    about: Örneklemler, koşu adları, test kuralları
+  - name: Katkı rehberi
+    url: https://github.com/BARD48/Mr_Rate_Chat/blob/main/CONTRIBUTING.md
+    about: Geliştirme ortamı, dal ve PR akışı, yeni model ekleme

@@ -1,0 +1,41 @@
+name: Yeni model önerisi
+description: Listede olmayan bir modeli denemek ya da boştaki bir modeli almak
+title: "[model] "
+labels: [model]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: ör. RadFM
+    validations:
+      required: true
+  - type: input
+    id: kaynak
+    attributes:
+      label: Kaynak (makale, depo, model kartı)
+    validations:
+      required: true
+  - type: dropdown
+    id: yol
+    attributes:
+      label: Hangi yol?
+      options:
+        - 1. yol, doğrudan soru-cevap (VQAModel)
+        - 2. yol, çalışma başına rapor (StudyReportModel)
+        - 2. yol, çift için değişim raporu (PairReportModel)
+        - 3. yol, ölçüm -> rapor (MeasurementModel)
+    validations:
+      required: true
+  - type: textarea
+    id: erisim
+    attributes:
+      label: Ağırlık erişimi ve donanım
+      description: Ağırlıklar açık mı, kapılı mı? Tahmini GPU belleği?
+  - type: input
+    id: sahip
+    attributes:
+      label: Sahip (docs/MODEL_PLANI.md'ye yazılacak ad)
+      placeholder: ör. murat
+    validations:
+      required: true
