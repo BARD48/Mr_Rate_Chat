@@ -1,0 +1,7 @@
+{
+ "n_pairs": 150,
+ "split": "train",
+ "seed": 20261118,
+ "strategy": "random (Qwen pilot notebook: trainhard pool, train first)",
+ "note": "models/qwen3vl_lora pilot egitim ciftleri"
+}

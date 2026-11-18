@@ -1,0 +1,7 @@
+{
+ "n_pairs": 50,
+ "split": "test",
+ "seed": 20261118,
+ "strategy": "random (Qwen pilot notebook)",
+ "note": "models/qwen3vl_lora pilot test ciftleri; kucuk, hizli karsilastirma"
+}

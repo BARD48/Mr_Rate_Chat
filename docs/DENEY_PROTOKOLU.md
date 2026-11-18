@@ -1,0 +1,108 @@
+# Deney Protokolü
+
+Herkes aynı kurala uyarsa sonuçlar tek bir tabloda karşılaştırılabilir. Bu belge kuralları, örneklemleri, koşu adlandırmasını ve sonuçların nereye konacağını anlatır.
+
+## 1. Altın kurallar
+
+1. **Test'e dokunma.**
+   - İstem, kesit sayısı, epoch gibi bütün ayarlar **val** ile seçilir (`val_mini_50` ya da val'in tamamı).
+   - Test yalnızca son ayarla **bir kez** çalıştırılır.
+   - Test sonucuna bakıp ayar değiştirdiysen bunu sonuç raporunda yaz.
+2. **Eğitim yalnızca train ile yapılır.** Val ve test kayıtları eğitime, retrieval havuzuna ya da az atışlı (few-shot) örneklere girmez.
+3. **Cevap içeren alanlar girdi olmaz.** `answer`, `answer_label`, `evidence`, `audit`, `measurement`, `location` modele verilmez (`mrvqa.data.model_input`).
+4. **Ölçü ortak.**
+   - Ölçüyü `mrvqa.evaluate` (notebook'larda `Run.finish`) hesaplar.
+   - Kapalı etiket doğruluğu mikro ve makro olarak raporlanır.
+   - `differential_reasoning` hariç tutulur.
+   - Eksik tahmin yanlış sayılır.
+5. **Her sonuç tabanla birlikte verilir.** En sık etiket tabanı aynı örneklemde hesaplanır (`metrics.json` içinde var).
+6. **BrainTRACE asla eğitimde kullanılmaz.** Dış test olarak kullanılacaksa hasta örtüşmesine dikkat (bkz. [VERI_KAYNAKLARI.md](VERI_KAYNAKLARI.md)).
+
+## 2. Standart örneklemler (`samples/`)
+
+Örneklemler çift düzeyinde: bir çiftin bütün soruları birlikte alınır. Dosyalarda yalnızca çift kimlikleri (`case_id`) var; içerik yok.
+
+| Örneklem | Bölüm | Çift | Soru | Taban mikro / makro | Ne için |
+|---|---|---:|---:|---|---|
+| `val_mini_50` | val | 50 | 307 | 0,554 / 0,535 | İstem ve ayar denemeleri |
+| `test_pilot_50` | test | 50 | 308 | 0,561 / 0,524 | Qwen pilotunun test çiftleri; hızlı karşılaştırma |
+| `test_mini_100` | test | 100 | 647 | 0,540 / 0,520 | **Standart küçük test**: her soru türünden çift (tabakalı) |
+| (tamamı) | test | 555 | 3.375 | 0,572 / 0,533 | Son ölçüm |
+| (tamamı) | val | 347 | 2.042 | 0,576 / 0,527 | Ayrıntılı ayar |
+| `train_pilot_150` | train | 150 | 694 | — | Küçük ince ayar denemeleri (Qwen pilotuyla aynı) |
+
+- **Soru sayıları** `differential_reasoning` dahil. Ölçüme girenler biraz daha az; ör. test'in tamamında 3.224.
+- **Tabanlar** her soru türü için train'deki en sık etiketi tahmin etmekle elde edildi.
+
+### Kendi örneklemin
+
+```python
+ids = sampling.make_sample(S['test'], n_pairs=100, seed=20261118, strategy='stratified',
+                           question_types=None, distractor=None, sequence_focus=['T1c'], min_interval_days=None)
+sampling.save_sample(ids, f'{REPO_DIR}/samples/<adin>_<aciklama>_<n>', split='test', seed=20261118,
+                     strategy='stratified', note='ne için seçtiğin')
+```
+
+- **Ad biçimi:** `<adin>_<aciklama>_<n>`, ör. `murat_t1c_100` ya da `ibrahim_distractor_80`.
+- **Repoya ekle:** Hem `.txt` hem `.json` dosyasını commit et ki başkaları aynı örneklemle karşılaştırabilsin.
+- **Strateji:**
+  - `random`: Çiftlerden rastgele seçer.
+  - `stratified`: Az görülen soru türleri de örneklemde olsun diye her türden sırayla çift alır.
+- **Filtreler** yalnızca uygun soruları içeren çiftleri bırakır: soru türü, çeldirici, sekans, en az aralık.
+
+## 3. Görüntü ayarları
+
+| Ayar | Varsayılan | Not |
+|---|---|---|
+| `ALIGN` | `True` | Önceki çekim güncel çekime rijit hizalanır; QC geçmezse hizalamasız |
+| `SLICES_PER_SERIES` | 5 | Seri başına kesit (önceki ve güncel için ayrı ayrı) |
+| `MAX_SERIES` | 2 | Soru başına en fazla seri (`relevant_series` sırasıyla) |
+| `IMG_SIZE` | 384 | Kare PNG; 32'nin katı |
+
+Önbellek ayarlara göre ayrılır (ör. `slices_aligned_s5_px384/`). Varsayılanı değiştirirsen yeni kesitler çıkarılır, eskiler bozulmaz; değişikliği sonuç raporunda yaz.
+
+## 4. Koşu adlandırma ve dosyalar
+
+`RUN_NAME` = `<yöntem>_<örneklem>`. Örnekler: `zeroshot_valmini`, `zeroshot_testmini`, `lora150_valmini`, `noalign_testmini`.
+
+| Ne | Nerede | Repoya girer mi? |
+|---|---|---|
+| Tahminler (`predictions.jsonl`) | Drive: `mrvqa_runs/<model>/<sahip>_<koşu>/` | Hayır |
+| Ayarlar (`config.json`) | Drive, aynı klasör | İstersen |
+| Ölçüm (`metrics.json`) | Drive, aynı klasör | **Evet:** `models/<model>/results/<sahip>_<koşu>/metrics.json` |
+| Checkpoint, adaptör | Drive: `mrvqa_runs/...` | **Hayır** (lisans + boyut) |
+| Kesit/hacim önbelleği | Drive: `mrvqa_cache/` | **Hayır** (MR görüntüsü) |
+| Örneklem dosyaları | `samples/` | Evet |
+
+Aynı `RUN_NAME` ile tekrar çalıştırınca kayıtlı tahminler atlanır, kaldığı yerden devam eder. Yeni bir deneme için yeni bir ad ver.
+
+## 5. Sonuç raporlama
+
+Her koşudan sonra:
+
+1. `metrics.json` dosyasını `models/<model>/results/<sahip>_<koşu>/` altına koy.
+2. Model klasörünün `README.md` dosyasındaki sonuç tablosuna bir satır ekle:
+   - model ve boyut, sıfır atış ya da ince ayar, örneklem;
+   - mikro ve makro doğruluk, ikisinin tabanı;
+   - etiketi çıkarılamayan cevap oranı (`unparsed_rate`);
+   - GPU ve süre;
+   - girdi tasarımı: kaç seri ve kesit, hizalı mı, 2B mi 3B mi.
+3. Ortak tabloyu güncelle: `python scripts/update_leaderboard.py` → [results/LEADERBOARD.md](../results/LEADERBOARD.md).
+
+**Her zaman sıfır atış sonucunu da raporla**; ince ayarın katkısı ancak böyle görülür.
+
+## 6. Git çalışma düzeni
+
+- **Dal:** Herkes kendi dalında çalışır: `<adin>/<model>`, ör. `ibrahim/medgemma_1_5`. `main`e PR ile girilir.
+- **Notebook çıktıları:** Commit etmeden önce notebook çıktılarını **temizle** (Colab: *Düzenle → Çıktıların tümünü temizle*; yerelde `jupyter nbconvert --clear-output --inplace <dosya>`). Çıktılarda MR kesitleri, soru metinleri ve rapor alıntıları olabilir; bunlar repoya girmemeli.
+- **Veri:** `.gitignore` veri ve görüntü dosyalarını engeller; yine de `git status` ile kontrol et.
+- **Ortak kod:** `mrvqa/` paketinde bir değişiklik herkesi etkiler. Ayrı bir PR aç ve `python -m unittest discover tests` geçsin.
+
+## 7. Colab kurulumu (bir kez)
+
+1. **GitHub token:** GitHub → Settings → Developer settings → Fine-grained token. Yalnızca bu repo, *Contents: Read-only*.
+2. **Colab Secrets:** Colab → sol menüde anahtar simgesi (Secrets).
+   - `GH_TOKEN` olarak ekle ve notebook erişimini aç.
+   - Kapılı modeller için `HF_TOKEN` (Hugging Face → Settings → Access Tokens) ekle; modelin sayfasında koşulları kabul et.
+3. **Drive:** Paylaşılan `Bitirme Projesi` klasörünü Drive'ına kısayol olarak ekle (bkz. [VERI_KAYNAKLARI.md](VERI_KAYNAKLARI.md) 2.2).
+4. **Notebook'u aç:** Colab → *Dosya → Not defteri aç → GitHub* → `BARD48/Mr_Rate_Chat` (özel repo için GitHub hesabını bağla) → kendi model klasöründeki `starter.ipynb`.

@@ -1,0 +1,12 @@
+# Ortak kod (mrvqa) ve testler
+numpy
+nibabel
+SimpleITK
+pillow
+pandas
+# Model notebook'ları (Colab'da notebook kendisi kurar)
+# torch
+# transformers
+# accelerate
+# peft
+# bitsandbytes

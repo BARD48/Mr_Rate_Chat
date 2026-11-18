@@ -1,0 +1,45 @@
+# --- Veri: bu repoya ASLA girmez (MR-RATE lisansı) ---
+qa_*.jsonl
+qa_*.jsonl.gz
+*.jsonl
+*.jsonl.gz
+!samples/*.json
+predictions*.json
+generated_reports*.json
+*.nii
+*.nii.gz
+*.zip
+*.npy
+*.npz
+*.png
+*.jpg
+*.jpeg
+!docs/**/*.png
+data/
+mrvqa_cache/
+mrvqa_runs/
+slices*/
+volumes/
+studies/
+qc/
+
+# --- Model ağırlıkları ve checkpoint'ler ---
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+adapter*/
+checkpoint-*/
+run_*/
+
+# --- Ortam ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+{
+ "n_pairs": 100,
+ "split": "test",
+ "seed": 20261118,
+ "strategy": "stratified",
+ "note": "standart hizli test: her soru turunden cift"
+}
