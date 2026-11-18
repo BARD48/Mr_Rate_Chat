@@ -1,12 +1,5 @@
-# Ortak kod (mrvqa) ve testler
-numpy
-nibabel
-SimpleITK
-pillow
-pandas
-# Model notebook'ları (Colab'da notebook kendisi kurar)
-# torch
-# transformers
-# accelerate
-# peft
-# bitsandbytes
+# Bağımlılıklar pyproject.toml'da tanımlı. Bu dosya `pip install -r requirements.txt` alışkanlığı için var.
+#   ortak kod:            pip install -e .
+#   geliştirme + testler: pip install -e ".[dev]"
+#   model notebook'ları:  pip install -e ".[models]"   (Colab'da notebook kendisi kurar)
+-e .
