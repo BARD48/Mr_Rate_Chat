@@ -122,9 +122,9 @@ Her çalışma Drive'da bir zip arşivi:
 - **`t1w-*-2` serileri** pratikte kontrastlı T1. DICOM'da bunu gösteren bir alan yok.
 - **DWI/ADC yok.** Arşivlerde difüzyon serisi bulunmuyor; difüzyona dayanan sorular setten çıkarıldı.
 - **Görüntüler hasta uzayında (native space).** Önceki ve güncel çekim birbirine hizalı değil: kafa pozisyonu on milimetrelerce, açısı birkaç derece farklı olabiliyor (test ettiğimiz bir çiftte 36 mm ve 8°).
-- **Eşleşen seri yoksa:** `relevant_series` bazen bir çalışmada bulunmayabilir. Aynı sekans ve düzlemdeki seriye, o da yoksa aynı sekansa geçin. Notebook'taki `resolve()` fonksiyonu bunu yapıyor.
+- **Eşleşen seri yoksa:** `relevant_series` bazen bir çalışmada bulunmayabilir. Aynı sekans ve düzlemdeki seriye, o da yoksa aynı sekansa geçin. Ortak koddaki `mrvqa.imaging.resolve()` bunu yapıyor.
 
-**Hazır görüntü hattı:** `mrvqa.mri.MRIPrep` (bütün starter notebook'lar bunu kullanır; referans pilot: `models/qwen3vl_lora/pilot_colab.ipynb`). Şunları yapıyor:
+**Hazır görüntü hattı:** `mrvqa.MRIPreparer` (notebook'larda `Experiment.prep`; bütün starter notebook'lar ve `models/qwen3vl_lora/pilot_colab.ipynb` bunu kullanır). Şunları yapıyor:
 
 - **Rijit hizalama:** Önceki çekimi güncel çekime rijit olarak hizalıyor (SimpleITK, 6 serbestlik derecesi).
 - **Kesitler:** Her iki çekimden aynı fiziksel düzlemlerden 5 kesit alıyor (seri başına, en fazla 2 seri, 384 px).
@@ -140,7 +140,7 @@ Farklı bir girdi tasarımı (3B hacim, farklı kesit sayısı, hizalamasız gir
 1. **Test'e dokunmayın.** Ayar, istem (prompt) ve epoch seçimi **val** üzerinde yapılır. Test yalnızca son modelle **bir kez** çalıştırılır.
 2. **Ölçü `answer_label` doğruluğu.** Model, sorunun türüne ait etiketlerden birini üretmeli (6. bölüm). Notebook'taki istem şöyle: `Begin with 'Label: <label>' using one of the allowed labels, then give one or two sentences of explanation.`
 3. **`differential_reasoning` soruları etiket doğruluğuna katılmaz.** Bu sorular açık uçlu, etiketleri `see_answer`. Test setinde 151 tane var; değerlendirmeye 3.224 soru giriyor.
-4. **Ortak betik:** Notebook'lar bunu `mrvqa.runs.Run` ile kendisi yapar. Elle ölçmek için tahminleri aşağıdaki biçimde yazın ve `python -m mrvqa.evaluate` (ya da Drive'daki `degerlendir.py`) ile ölçün:
+4. **Ortak betik:** Notebook'lar bunu `Experiment.run` (içeride `mrvqa.runs.Run`) ile kendisi yapar. Elle ölçmek için tahminleri aşağıdaki biçimde yazın ve `python -m mrvqa.evaluate` (ya da Drive'daki `degerlendir.py`) ile ölçün:
 
    ```
    {"qa_id": "1234_AAAAAAAAAA_BBBBBBBBBB_q01", "pred_label": "persistent", "raw": "Label: persistent. The lesions ..."}

@@ -10,8 +10,8 @@
 
 ## İlk adımlar
 1. Depodaki kurulum ve ağırlık bağlantılarını kontrol et.
-2. Modelin beklediği sekans adlarını/sıralamasını `prep.export_study` klasöründeki dosyalarla eşle.
-3. `generate_study_report` fonksiyonunu doldur; gerisi starter'da hazır.
+2. Modelin beklediği sekans adlarını/sıralamasını `ctx.prep.export_study` klasöründeki dosyalarla eşle.
+3. Starter'daki `AutoRGBrain` sınıfının `generate_study_report` yöntemini (ve gerekiyorsa `load`) doldur; gerisi hazır.
 
 ## Sonuçlar
 

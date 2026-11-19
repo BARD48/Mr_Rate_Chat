@@ -292,7 +292,7 @@ Soru türleri, etiketler, alanlar ve değerlendirme kuralı: [VERI_YONERGESI.md]
 ## 8. Görüntülerle çalışırken bilinmesi gerekenler
 
 - **Hizalama yok.** Önceki ve güncel çekim hasta uzayında. Bir test çiftinde kafa 36 mm kaymış ve 8° dönmüştü.
-  - `mrvqa.mri.MRIPrep(align=True)` önceki hacmi güncel hacme rijit (6 serbestlik derecesi) hizalıyor ve iki çekimden aynı fiziksel düzlemleri kesiyor.
+  - `mrvqa.MRIPreparer(align=True)` (notebook'larda `ExperimentConfig(align=True)`) önceki hacmi güncel hacme rijit (6 serbestlik derecesi) hizalıyor ve iki çekimden aynı fiziksel düzlemleri kesiyor.
   - Hizalama kalite kontrolünden geçmezse o seri hizalamasız kesitlere dönüyor.
   - Gerekçe ve literatür: [literatur/](literatur/).
 - **Yön:** Kesitler kanonik RAS'a çevrilip radyolojik düzende gösteriliyor (hastanın sağı görüntünün solunda). Sağ/sol sorularında (`lesion_location`) bu önemli.

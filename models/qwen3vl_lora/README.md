@@ -9,9 +9,9 @@
 | **Notebook** | [`pilot_colab.ipynb`](pilot_colab.ipynb) |
 
 ## İlk adımlar
-1. `pilot_colab.ipynb` kendi başına çalışan, test edilmiş pilot (150 train / 50 test çifti, LoRA, checkpoint ve devam).
-2. Pilot kendi örneklem seçimini yapar; bu seçim `samples/train_pilot_150` ve `samples/test_pilot_50` ile aynıdır.
-3. Sonraki adım: değerlendirmeyi `mrvqa` ile `test_mini_100` üzerinde yapıp diğer modellerle aynı tabloya koymak; `ALIGN=False` ile hizalama katkısını ölçmek.
+1. `pilot_colab.ipynb`: 150 train / 50 test çiftiyle sıfır atış + LoRA, checkpoint ve devam. Ortak kodu (`mrvqa`) kullanır; model ve LoRA kısmı `QwenVL` sınıfı ve eğitim hücresi.
+2. Pilot çiftleri `samples/train_pilot_150` ve `samples/test_pilot_50` dosyalarından okur; sonuçlar `mrvqa_runs/qwen3vl_lora/` altında `metrics.json` olarak yazılır.
+3. Sonraki adım: `EVAL_SAMPLE='test_mini_100'` ile diğer modellerle aynı örneklemde ölçmek; `IMAGE['align']=False` ile hizalama katkısını ölçmek.
 
 ## Sonuçlar
 

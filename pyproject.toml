@@ -1,0 +1,94 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mrvqa"
+dynamic = ["version"]
+description = "Boylamsal beyin MR soru-cevabı (MR-RATE) için ortak deney altyapısı"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "CMP 491 Mr_Rate_Chat ekibi" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "numpy>=1.24",
+    "nibabel>=5.0",
+    "SimpleITK>=2.3",
+    "pillow>=10.0",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+# Model notebook'ları (Colab'da notebook kendisi kurar)
+models = [
+    "torch>=2.2",
+    "transformers>=4.57",
+    "accelerate>=0.30",
+    "peft>=0.13",
+    "bitsandbytes>=0.43; platform_system == 'Linux'",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.15",
+    "pre-commit>=4.0",
+    "nbformat>=5.10",
+]
+
+[project.scripts]
+mrvqa-evaluate = "mrvqa.evaluate:main"
+mrvqa-leaderboard = "mrvqa.leaderboard:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mrvqa.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["mrvqa*"]
+
+# --------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["docs/literatur"]
+
+[tool.ruff.format]
+quote-style = "single"
+exclude = ["*.md"]  # belgelerdeki kod örnekleri yazıldığı gibi kalır
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "W",
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "C4",  # comprehensions
+    "SIM", # simplify
+]
+ignore = [
+    "E501",   # satır uzunluğunu formatlayıcı yönetir
+    "SIM108", # üçlü ifade zorunlu değil
+    "C408",   # dict(...) çağrısı ekibin tercih ettiği yazım
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["E402", "F401", "B018", "F841"]  # şablon hücrelerinde gösterim amaçlı değişkenler
+"tests/*" = ["B011", "SIM115"]  # testlerde json.load(open(...)) kısaltması
+
+[tool.ruff.lint.isort]
+known-first-party = ["mrvqa"]
+
+# --------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    # ortak kod ve yeni notebook'lar eskimiş adları kullanmamalı (uyumluluk testleri bunu bilerek bekler)
+    "error:.*eskidi ve ileride kaldırılacak:DeprecationWarning",
+]

@@ -43,3 +43,12 @@ venv/
 .env.*
 .DS_Store
 Thumbs.db
+
+# --- Python paketleme ve araçlar ---
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

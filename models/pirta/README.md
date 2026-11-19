@@ -10,7 +10,7 @@
 
 ## İlk adımlar
 1. Retrieval havuzu **yalnızca train** çiftlerinden kurulmalı.
-2. `generate_study_report` fonksiyonunu doldur.
+2. Starter'daki `PIRTA` sınıfının `load` ve `generate_study_report` yöntemlerini doldur (havuz: `exp.data['train']`).
 
 ## Sonuçlar
 
