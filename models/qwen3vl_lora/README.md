@@ -24,6 +24,7 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 
 ## Notlar
 
+- **Pilot raporu:** [Qwen3-VL_pilot_sonuc_raporu.pdf](Qwen3-VL_pilot_sonuc_raporu.pdf): deney düzeni, soru türüne ve sekansa göre sonuçlar, eğitim kaybı, hata analizi ve sonraki adımlar.
 - **Pilot (19.11.2026):** LoRA, sıfır atışa göre anlamlı iyileşme verdi (mikro 0,657 → 0,727, makro 0,654 → 0,689; taban 0,561 / 0,524). Örneklem küçük (289 soru, ±5 puan); tür bazındaki farklar tek başına yorumlanmamalı.
 - **Sağ/sol sorunu:** `lesion_location` sorularında model tabana yakın (0,52 / 0,46) ve hataların çoğu taraf karışması. Görüntüler radyolojik düzende (hastanın sağı görüntünün solunda) ve istemde bu yazıyor; yine de model tarafı görüntüden okuyamıyor gibi. Denenecekler: kesitlere köşe işareti (R/L) basmak, yatay çevirme + etiket değiştirme ile veri artırma, aynı soruları aynalanmış görüntüyle sorup cevabın değişip değişmediğine bakmak.
 - **Görüntüye bakıyor mu:** aynı soruları görüntüsüz sormak (yalnızca metin) henüz yapılmadı; modelin sorudaki ipuçlarından ne kadar tahmin ettiğini gösterir.
