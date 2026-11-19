@@ -13,6 +13,7 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 - `scripts/pilot_eval_to_metrics.py`: eski pilot notebook'un değerlendirme dosyasını ortak kurala göre `metrics.json`'a çevirir.
 - `models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json`: Qwen3-VL-8B sıfır atış, test_pilot_50 (mikro 0,657 / makro 0,654; taban 0,561 / 0,524).
+- `models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json`: Qwen3-VL-8B + LoRA (train_pilot_150, 2 epoch), test_pilot_50 (mikro 0,727 / makro 0,689; sıfır atışa göre eşleştirilmiş McNemar p = 0,029).
 
 ## [0.2.0] - 2026-11-18
 
