@@ -63,6 +63,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'metrics.json'), 'w', encoding='utf-8') as f:
         json.dump(metrics, f, ensure_ascii=False, indent=1)
+        f.write('\n')
     print('\nyazıldı:', os.path.relpath(os.path.join(out_dir, 'metrics.json'), ROOT))
 
 

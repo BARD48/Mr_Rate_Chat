@@ -65,6 +65,7 @@ class Run:
             log.info('%d tahmin zaten kayıtlı, kaldığı yerden devam: %s', len(self._done), self.pred_path)
         with open(os.path.join(self.dir, 'config.json'), 'w', encoding='utf-8') as f:
             json.dump(dict(model=model, owner=owner, name=name, **self.config), f, ensure_ascii=False, indent=1)
+            f.write('\n')
 
     def __repr__(self) -> str:
         return f'Run({self.model}/{self.owner}_{self.name}, {len(self._done)} tahmin)'
@@ -120,6 +121,7 @@ class Run:
         path = os.path.join(self.dir, 'metrics.json')
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(metrics, f, ensure_ascii=False, indent=1)
+            f.write('\n')  # dosya sonu satır sonu (pre-commit end-of-file-fixer)
         log.info('\nmetrics.json: %s', path)
         log.info(
             'Repo için: bu dosyayı models/<model>/results/<sahip>_<koşu>/metrics.json olarak ekle '

@@ -122,6 +122,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f:
             json.dump(dict(result=res, baseline=base, split=a.split, sample=a.sample), f, ensure_ascii=False, indent=1)
+            f.write('\n')
 
 
 if __name__ == '__main__':
