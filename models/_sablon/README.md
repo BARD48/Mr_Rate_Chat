@@ -12,6 +12,6 @@ Yeni model eklemek için bu klasörü `models/<model_adi>/` olarak kopyala, [doc
 
 ## Sonuçlar
 
-| Koşu | Örneklem | Sıfır atış / ince ayar | Girdi | Makro | Mikro | Taban (makro / mikro) | Ayrıştırılamayan | GPU / süre | Not |
+| Koşu | Örneklem | Sıfır atış / ince ayar | Girdi | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
 | | | | | | | | | | |

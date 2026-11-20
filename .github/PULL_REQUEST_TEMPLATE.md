@@ -20,7 +20,7 @@
 
 ## Sonuç (varsa)
 
-| Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (makro / mikro) | Ayrıştırılamayan | GPU / süre |
+| Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre |
 |---|---|---|---:|---:|---|---:|---|
 | | | | | | | | |
 

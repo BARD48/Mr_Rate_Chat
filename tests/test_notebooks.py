@@ -164,7 +164,7 @@ def test_starter_runs_end_to_end_with_fake_model(path, notebook_env):
 def test_shared_prep_notebook_runs(notebook_env, capsys):
     _run_notebook(PREP_NB, notebook_env.repo_dir)
     out = capsys.readouterr().out
-    assert 'test_mini_100' in out and 'QC geçen' in out
+    assert 'val_mini_50' in out and 'QC geçen' in out
     cache = os.path.join(notebook_env.drive, 'mrvqa_cache')
     assert glob.glob(os.path.join(cache, 'slices_aligned_s5_px384', '*', 'manifest.json'))
 

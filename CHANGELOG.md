@@ -4,6 +4,15 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 ## [Yayımlanmamış]
 
+### Değişti
+
+- Starter notebook'ların ve `00_ortak_hazirlik`'ın varsayılan örneklemi `val_mini_50` (önceden `test_mini_100`): ayarlar val'de seçilir, test yalnızca son ölçümde bir kez çalıştırılır (protokol, 1. kural). Varsayılan koşu adları `*_valmini`.
+
+### Düzeltildi
+
+- Model README'lerindeki ve PR şablonundaki sonuç tablosunda taban başlığı `mikro / makro` oldu; protokol ve `LEADERBOARD.md` ile aynı sıra.
+- `docs/DRIVE_LINKLERI.md`: `vqa_pilot/` eski pilot çıktısı olarak işaretlendi.
+
 ## [0.2.0] - 2026-11-18
 
 Repo çok kişinin birlikte çalışacağı yapıya getirildi. **Deneyin anlamı değişmedi:** istem metni, izinli etiketler, ölçü, `samples/` ve görüntü hazırlığı (hizalama parametreleri, kesit seçimi, önbellek klasör düzeni) aynı. Eski ve yeni kod sentetik veride karşılaştırıldı: kesit PNG'leri, hacimler, istemler, tahmin dosyaları ve `metrics.json` bayt düzeyinde aynı.

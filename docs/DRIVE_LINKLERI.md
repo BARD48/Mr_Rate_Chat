@@ -30,7 +30,7 @@ Bitirme Projesi/                                   ← paylaşılan ana klasör
 │   │       └── mri_transfer_status.json
 │   ├── 4D-Lung/                                   ← bu projeyle ilgisiz (akciğer verisi)
 │   └── Longitudinal-CT/                           ← bu projeyle ilgisiz (BT verisi)
-├── vqa_pilot/                                     ← Qwen3-VL pilot notebook'unun çıktıları
+├── vqa_pilot/                                     ← eski Qwen3-VL pilotunun çıktıları (artık yazılmıyor; yeni koşular mrvqa_runs/qwen3vl_lora/)
 ├── mrvqa_cache/                                   ← (notebook'lar ilk çalıştırmada oluşturur) ortak kesit/hacim önbelleği
 └── mrvqa_runs/                                    ← (notebook'lar ilk çalıştırmada oluşturur) deney çıktıları
 ```
@@ -55,7 +55,7 @@ Paylaşılan klasörü kendi Drive'ında bu yolla görmek için: Drive → **Ben
 |---|---|---|
 | **Bitirme Projesi** | https://drive.google.com/drive/folders/1PcdYzUXXSb5hoKqj8szyWpb1UjcB4U2L | Paylaşılacak tek klasör; altındaki her şeye erişim verir |
 | `data` | https://drive.google.com/drive/folders/1zxrLeCVU_UvJkWQ_BmuGOJj7BBKr0SdQ | Ham veri setleri |
-| `vqa_pilot` | https://drive.google.com/drive/folders/1ebDRAmC7BQkarSW45zQl6tWFE8ZVuAbB | `models/qwen3vl_lora/pilot_colab.ipynb` çıktıları: kesitler, hizalama günlüğü, değerlendirme cevapları, checkpoint ve adaptör |
+| `vqa_pilot` | https://drive.google.com/drive/folders/1ebDRAmC7BQkarSW45zQl6tWFE8ZVuAbB | Pilotun **eski sürümünün** çıktıları: kesitler, hizalama günlüğü, değerlendirme cevapları, checkpoint ve adaptör. Pilot artık buraya yazmıyor: kesitler `mrvqa_cache/`, koşular `mrvqa_runs/qwen3vl_lora/` altında |
 | `Veriler` (Google E-Tablo) | https://docs.google.com/spreadsheets/d/1EhMNztqcNENDaqJOGDtXIqRNXHN3kDC0-A1pP4Z39vw | Projenin başındaki veri seti listesi (bu belgede ayrıca açıklanmadı) |
 
 ---
