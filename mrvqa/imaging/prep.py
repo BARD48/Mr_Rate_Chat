@@ -24,7 +24,7 @@ from ..data import Record
 from ..log import get_logger
 from ._sitk import sitk
 from .archive import StudyArchive
-from .cache import CacheLayout, Manifest, append_jsonl, read_json
+from .cache import CacheLayout, Manifest, append_jsonl, files_ok, read_json
 from .registration import RigidRegistrar
 from .series import PLANE_AXIS, plane_of, resolve, study_id, wanted_series
 from .slicing import SliceRenderer, pick_slices, sitk_to_canonical, window
@@ -109,7 +109,8 @@ class MRIPreparer:
         os.makedirs(out_dir, exist_ok=True)
         manifest = Manifest(f'{out_dir}/manifest.json', self._lock)
         have = manifest.load()
-        todo = [s for s in series_list if s not in have]
+        # PNG'leri eksik kayıt (kopma) yeniden çıkarılır; [] = çalışmada bu seri yok
+        todo = [s for s in series_list if s not in have or (have[s] and not files_ok(have[s]))]
         if not todo:
             return have
         new: dict[str, list[str]] = {}
@@ -156,7 +157,10 @@ class MRIPreparer:
         manifest = Manifest(f'{out_dir}/manifest.json', self._lock)
         have = manifest.load()
         if series in have:
-            return have[series]
+            cached = have[series]
+            # QC'den geçmiş kayıt ancak bütün PNG'leri diskteyse kullanılır; eksikse yeniden çıkarılır
+            if not (cached['qc'].get('ok') and cached['prior']) or files_ok(cached['prior'] + cached['current']):
+                return cached
         t0 = time.time()
         pair = self._load_pair(r, series)
         (preal, pimg), (creal, cimg) = pair['prior'], pair['current']

@@ -168,3 +168,18 @@ def test_run_resume_and_finish(tmp_path):
     assert m['result']['micro'] == 1.0 and m['sample'] == 's' and m['split'] == 'val'
     assert json.load(open(os.path.join(run2.dir, 'metrics.json')))['run'] == 't1'
     assert json.load(open(os.path.join(run2.dir, 'config.json'))) == {'model': 'dummy', 'owner': 'baha', 'name': 't1'}
+
+
+def test_last_good_checkpoint_skips_incomplete(tmp_path):
+    """Kopma sırasında yarım kalan son checkpoint atlanır, bir öncekinden devam edilir."""
+    from mrvqa.runs import CHECKPOINT_FILES, last_good_checkpoint
+
+    for step, complete in ((10, True), (20, True), (30, False)):
+        d = tmp_path / f'checkpoint-{step}'
+        d.mkdir()
+        for name in CHECKPOINT_FILES:
+            if complete or name == 'trainer_state.json':
+                (d / name).write_text('{}' if name.endswith('.json') else 'x')
+    (tmp_path / 'checkpoint-40').mkdir()  # boş klasör
+    assert last_good_checkpoint(str(tmp_path)).endswith('checkpoint-20')
+    assert last_good_checkpoint(str(tmp_path / 'yok')) is None

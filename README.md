@@ -139,7 +139,8 @@ Kasım 2026 itibarıyla:
 - **Veri seti hazır:** 20.830 soru-cevap (sürüm 18 Kasım 2026).
 - **Ortak altyapı hazır:** `mrvqa` 0.2.0. Sentetik veriyle uçtan uca testleri var; gerçek veri ve GPU gerektirmez.
 - **Model notebook'ları hazır, modeller sırada:** 9 modelin başlangıç notebook'u ve Qwen3-VL pilotu ortak kodu kullanıyor. Starter'lardaki modele özgü sınıflar henüz gerçek modellerle çalıştırılmadı.
-- **Sonuç yok:** [results/LEADERBOARD.md](results/LEADERBOARD.md) henüz boş.
+- **İlk sonuçlar var:** Qwen3-VL-8B pilotu `test_pilot_50` örnekleminde (289 soru) tabanı geçti. Sıfır atış: mikro 0,657, makro 0,654. LoRA (150 train çifti): mikro 0,727, makro 0,689. Taban: mikro 0,561, makro 0,524. Örneklem küçük; ayrıntı [pilot raporunda](models/qwen3vl_lora/Qwen3-VL_pilot_sonuc_raporu.pdf), tablo [results/LEADERBOARD.md](results/LEADERBOARD.md).
+- **Diğer modellerde henüz koşu yok.**
 
 Plan: hazırlık → modeli çalıştırma → sıfır atış ölçüm → ince ayar (LoRA) → test setinde son ölçüm → hata analizi. Aşamalar ve model başına güncel durum: [docs/MODEL_PLANI.md](docs/MODEL_PLANI.md).
 

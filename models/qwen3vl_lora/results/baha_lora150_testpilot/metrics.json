@@ -1,0 +1,100 @@
+{
+ "model": "qwen3vl_lora",
+ "owner": "baha",
+ "run": "lora150_testpilot",
+ "split": "test",
+ "sample": "test_pilot_50",
+ "date": "2026-11-19",
+ "config": {
+  "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+  "load_in_4bit": true,
+  "gpu": "L4",
+  "align": true,
+  "slices_per_series": 5,
+  "max_series": 2,
+  "img_size": 384,
+  "training": "LoRA r=16 alpha=32, 2 epochs (172 steps), lr 1e-4, train_pilot_150 (trainhard pool, 694 QA)",
+  "train_sample": "train_pilot_150",
+  "final_train_loss": 0.968
+ },
+ "result": {
+  "n": 289,
+  "micro": 0.7266,
+  "macro": 0.6888,
+  "missing": 0,
+  "per_type": {
+   "measurement_change": {
+    "correct": 8,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.6667
+   },
+   "lesion_location": {
+    "correct": 28,
+    "n": 54,
+    "missing": 0,
+    "accuracy": 0.5185
+   },
+   "surgical_status": {
+    "correct": 3,
+    "n": 8,
+    "missing": 0,
+    "accuracy": 0.375
+   },
+   "enhancement_pattern": {
+    "correct": 11,
+    "n": 17,
+    "missing": 0,
+    "accuracy": 0.6471
+   },
+   "stability": {
+    "correct": 52,
+    "n": 52,
+    "missing": 0,
+    "accuracy": 1.0
+   },
+   "new_finding": {
+    "correct": 40,
+    "n": 49,
+    "missing": 0,
+    "accuracy": 0.8163
+   },
+   "overall_summary": {
+    "correct": 17,
+    "n": 29,
+    "missing": 0,
+    "accuracy": 0.5862
+   },
+   "interval_change": {
+    "correct": 26,
+    "n": 39,
+    "missing": 0,
+    "accuracy": 0.6667
+   },
+   "complication": {
+    "correct": 15,
+    "n": 15,
+    "missing": 0,
+    "accuracy": 1.0
+   },
+   "treatment_response": {
+    "correct": 2,
+    "n": 4,
+    "missing": 0,
+    "accuracy": 0.5
+   },
+   "resolution": {
+    "correct": 8,
+    "n": 10,
+    "missing": 0,
+    "accuracy": 0.8
+   }
+  }
+ },
+ "baseline": {
+  "micro": 0.5606,
+  "macro": 0.5236
+ },
+ "unparsed_rate": 0.0,
+ "source": "eval_lora.jsonl"
+}

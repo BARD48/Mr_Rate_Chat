@@ -36,7 +36,7 @@ def test_grouped_and_sorted(tmp_path, capsys):
     _metrics(tmp_path, 'qwen3vl_lora', 'baha', 'lora_testmini', 0.61)
     _metrics(tmp_path, 'braindiff', 'yusuf_demiray', 'interval_val', 0.40, sample=None)
     leaderboard.main(str(tmp_path))
-    text = (tmp_path / 'results' / 'LEADERBOARD.md').read_text()
+    text = (tmp_path / 'results' / 'LEADERBOARD.md').read_text(encoding='utf-8')
     assert '## test_mini_100 (test, 100 soru) · taban mikro 0.54 / makro 0.52' in text
     assert '## test (tamamı)' in text
     row = {m: line for line in text.splitlines() for m in ('qwen3vl_lora', 'medgemma_1_5') if f'| {m} |' in line}

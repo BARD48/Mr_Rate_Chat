@@ -78,7 +78,7 @@ def render(rows: list[dict[str, Any]]) -> str:
                 f'{r["micro"]:.3f} | {beat} | {unparsed} | {r["date"]} |'
             )
         out.append('')
-    return '\n'.join(out) + '\n'
+    return '\n'.join(out).rstrip('\n') + '\n'  # tam bir satır sonu (pre-commit end-of-file-fixer)
 
 
 def main(root: str | None = None) -> None:

@@ -48,6 +48,11 @@ class CacheLayout:
         return f'{self.root}/align_log.jsonl'
 
 
+def files_ok(paths: Any) -> bool:
+    """Listedeki bütün dosyalar diskte mi? (Colab kopunca manifest Drive'a yazılıp bazı PNG'ler yazılamayabiliyor.)"""
+    return bool(paths) and all(os.path.exists(p) for p in paths)
+
+
 def read_json(path: str, default: Any = None) -> Any:
     if not os.path.exists(path):
         return {} if default is None else default

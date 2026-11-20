@@ -4,6 +4,12 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 ## [Yayımlanmamış]
 
+### Eklendi
+
+- `scripts/pilot_eval_to_metrics.py`: eski pilot notebook'un değerlendirme dosyasını ortak kurala göre `metrics.json`'a çevirir.
+- `models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json`: Qwen3-VL-8B sıfır atış, test_pilot_50 (mikro 0,657 / makro 0,654; taban 0,561 / 0,524).
+- `models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json`: Qwen3-VL-8B + LoRA (train_pilot_150, 2 epoch), test_pilot_50 (mikro 0,727 / makro 0,689; sıfır atışa göre eşleştirilmiş McNemar p = 0,029).
+
 ### Değişti
 
 - `README.md` projenin genel tanıtımı oldu (amaç, veri, yöntem, değerlendirme, durum). Veri akışı, sınıf diyagramı ve model bağlama örneği `docs/MIMARI.md`'ye, dal şeması `CONTRIBUTING.md`'ye taşındı.
@@ -11,6 +17,8 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 ### Düzeltildi
 
+- Kesit önbelleği: Colab kopunca `manifest.json` Drive'a yazılıp bazı PNG'ler yazılamayabiliyordu; eğitim `FileNotFoundError` ile düşüyordu. Bir manifest kaydı artık ancak bütün PNG dosyaları diskteyse kullanılıyor, eksikse yalnızca o seri yeniden çıkarılıyor (`imaging.cache.files_ok`).
+- Qwen pilotu: kopma sırasında yarım kalan son checkpoint atlanıp bir öncekinden devam ediliyor (`runs.last_good_checkpoint`).
 - Model README'lerindeki ve PR şablonundaki sonuç tablosunda taban başlığı `mikro / makro` oldu; protokol ve `LEADERBOARD.md` ile aynı sıra.
 - `docs/DRIVE_LINKLERI.md`: `vqa_pilot/` eski pilot çıktısı olarak işaretlendi.
 

@@ -100,6 +100,24 @@ def test_parallel_series_of_one_pair_keep_manifest_complete(project, fresh_paths
     assert [v[0] for v in again.views(rec)] == ['flair-raw-axi', 't2w-raw-axi']
 
 
+def test_missing_png_after_disconnect_is_regenerated(project, fresh_paths):
+    """Colab kopunca manifest Drive'a yazılıp bazı PNG'ler yazılamayabiliyor; o seri yeniden çıkarılmalı."""
+    rec, far = _record(project, '0_'), _record(project, '2_')  # far: QC'den geçmez, hizalamasız kesitlere düşer
+    MRIPreparer(fresh_paths.data_root, fresh_paths.cache_dir, slices_per_series=3, img_size=64, align=True).prepare(
+        [rec, far], workers=1
+    )
+    first = MRIPreparer(fresh_paths.data_root, fresh_paths.cache_dir, slices_per_series=3, img_size=64, align=True)
+    first.prepare([rec, far], workers=1)
+    aligned_png = first.views(rec)[0][1][-1]
+    unaligned_png = first.views(far)[0][2][0]
+    os.remove(aligned_png)
+    os.remove(unaligned_png)
+    again = MRIPreparer(fresh_paths.data_root, fresh_paths.cache_dir, slices_per_series=3, img_size=64, align=True)
+    assert again.prepare([rec, far], workers=1) == []
+    assert os.path.exists(aligned_png) and os.path.exists(unaligned_png)
+    assert all(os.path.exists(p) for r in (rec, far) for v in again.views(r) for p in v[1] + v[2])
+
+
 def test_export_pair_volumes(project, fresh_paths):
     prep = MRIPreparer(fresh_paths.data_root, fresh_paths.cache_dir, align=True)
     rec = _record(project, '0_')

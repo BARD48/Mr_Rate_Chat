@@ -24,6 +24,31 @@ from .log import get_logger
 
 log = get_logger(__name__)
 
+#: Trainer'ın bir checkpoint'te yazdığı ve kaldığı yerden devam için gereken dosyalar.
+CHECKPOINT_FILES = ('trainer_state.json', 'adapter_model.safetensors', 'optimizer.pt', 'scheduler.pt')
+
+
+def last_good_checkpoint(run_dir: str, required: Sequence[str] = CHECKPOINT_FILES) -> str | None:
+    """`run_dir` içindeki en yeni *tam* `checkpoint-N` klasörü; yoksa None.
+
+    Colab checkpoint yazılırken koparsa son klasör yarım kalabilir (dosya eksik, boş ya da bozuk JSON). Böyle bir
+    klasör atlanır ve bir öncekinden devam edilir (`save_total_limit=2` bir öncekini saklar).
+    """
+    if not os.path.isdir(run_dir):
+        return None
+    names = [d for d in os.listdir(run_dir) if d.startswith('checkpoint-') and d.split('-', 1)[1].isdigit()]
+    for d in sorted(names, key=lambda d: int(d.split('-', 1)[1]), reverse=True):
+        p = os.path.join(run_dir, d)
+        try:
+            if all(os.path.getsize(os.path.join(p, n)) > 0 for n in required):
+                with open(os.path.join(p, 'trainer_state.json'), encoding='utf-8') as f:
+                    json.load(f)
+                return p
+        except (OSError, ValueError):
+            pass
+        log.warning('yarım checkpoint atlandı (kopma sırasında yazılmış olabilir): %s', p)
+    return None
+
 
 class Run:
     """Bir koşunun klasörü: `<runs_dir>/<model>/<sahip>_<koşu>/` (predictions.jsonl, config.json, metrics.json)."""
@@ -40,6 +65,7 @@ class Run:
             log.info('%d tahmin zaten kayıtlı, kaldığı yerden devam: %s', len(self._done), self.pred_path)
         with open(os.path.join(self.dir, 'config.json'), 'w', encoding='utf-8') as f:
             json.dump(dict(model=model, owner=owner, name=name, **self.config), f, ensure_ascii=False, indent=1)
+            f.write('\n')
 
     def __repr__(self) -> str:
         return f'Run({self.model}/{self.owner}_{self.name}, {len(self._done)} tahmin)'
@@ -95,6 +121,7 @@ class Run:
         path = os.path.join(self.dir, 'metrics.json')
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(metrics, f, ensure_ascii=False, indent=1)
+            f.write('\n')  # dosya sonu satır sonu (pre-commit end-of-file-fixer)
         log.info('\nmetrics.json: %s', path)
         log.info(
             'Repo için: bu dosyayı models/<model>/results/<sahip>_<koşu>/metrics.json olarak ekle '
