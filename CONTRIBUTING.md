@@ -84,6 +84,27 @@ Türler: `feat` (yeni özellik), `fix` (hata düzeltme), `results` (metrics.json
 3. **İnceleme:** kod sahibi (CODEOWNERS) en az bir onay verir. Ortak koda dokunan PR'larda repo sahibinin onayı gerekir.
 4. **Birleştirme:** "Squash and merge"; PR başlığı commit mesajı olur (Conventional Commits biçiminde).
 
+```mermaid
+gitGraph
+    commit id: "iskelet"
+    branch ibrahim-medgemma
+    checkout ibrahim-medgemma
+    commit id: "model sınıfı"
+    commit id: "zeroshot valmini"
+    checkout main
+    branch yusuf-braindiff
+    checkout yusuf-braindiff
+    commit id: "rapor üretimi"
+    checkout main
+    merge ibrahim-medgemma id: "PR: CI + onay"
+    checkout yusuf-braindiff
+    commit id: "metrics.json"
+    checkout main
+    merge yusuf-braindiff id: "PR: sonuç + LEADERBOARD"
+```
+
+Dal adı biçimi `<adin>/<model>` (ör. `ibrahim/medgemma_1_5`); diyagramda `/` yerine `-` kullanıldı.
+
 Önerilen dal koruması (repo sahibi ayarlar: *Settings → Branches → main*): PR zorunlu, en az 1 onay, CODEOWNERS onayı, CI kontrolleri zorunlu.
 
 ## 5. 5 adımda yeni model

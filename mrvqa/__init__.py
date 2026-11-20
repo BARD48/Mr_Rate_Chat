@@ -16,7 +16,7 @@ Hızlı kullanım:
 
     metrics = exp.run(MyModel())
 
-Ayrıntı: README.md, CONTRIBUTING.md ve docs/DENEY_PROTOKOLU.md.
+Ayrıntı: docs/MIMARI.md, CONTRIBUTING.md ve docs/DENEY_PROTOKOLU.md.
 """
 
 from .config import ExperimentConfig

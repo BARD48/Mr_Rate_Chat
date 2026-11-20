@@ -6,6 +6,7 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 ### Değişti
 
+- `README.md` projenin genel tanıtımı oldu (amaç, veri, yöntem, değerlendirme, durum). Veri akışı, sınıf diyagramı ve model bağlama örneği `docs/MIMARI.md`'ye, dal şeması `CONTRIBUTING.md`'ye taşındı.
 - Starter notebook'ların ve `00_ortak_hazirlik`'ın varsayılan örneklemi `val_mini_50` (önceden `test_mini_100`): ayarlar val'de seçilir, test yalnızca son ölçümde bir kez çalıştırılır (protokol, 1. kural). Varsayılan koşu adları `*_valmini`.
 
 ### Düzeltildi
