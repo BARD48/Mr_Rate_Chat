@@ -165,7 +165,7 @@ class Experiment:
     # ------------------------------------------------------------------ ortak parçalar
     @cached_property
     def prompts(self) -> PromptBuilder:
-        return PromptBuilder(self.labels)
+        return PromptBuilder(self.labels, key_sequences=self.config.key_sequences)
 
     @cached_property
     def prep(self) -> MRIPreparer:

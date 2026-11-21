@@ -106,3 +106,114 @@ def test_five_mode_end_to_end_on_synthetic_project(project, fresh_paths):
     msgs, images = PromptBuilder({rec['question_type']: ['a', 'b']}).chat(rec, views)
     assert len(images) == 4 * len(views)
     assert any('Not available in one or both studies' in c.get('text', '') for c in msgs[-1]['content'])
+
+
+# ---------------------------------------------------------------- gereken sekans, sekans düşürme, sekans çıkarma
+def test_key_sequences_from_focus_and_relevant_series():
+    from mrvqa.imaging.series import key_sequences
+
+    assert key_sequences({'sequence_focus': 'FLAIR'}) == ['std-flair']
+    assert key_sequences({'sequence_focus': 'T2', 'requires_contrast': True}) == ['std-t1c', 'std-t2']
+    rec = {
+        'sequence_focus': 'multiple',
+        'images': {'relevant_series': ['flair-raw-sag', 't1w-raw-axi-2', 't1w-raw-axi']},
+    }
+    assert key_sequences(rec) == ['std-t1pre', 'std-t1c', 'std-flair']
+    assert key_sequences({'sequence_focus': 'multiple', 'images': {}}) == []
+
+
+def test_training_target_names_key_sequences_and_flags_missing():
+    rec = {
+        'question': 'Is there new enhancement?',
+        'question_type': 'new_finding',
+        'answer_label': 'yes',
+        'answer': 'A new enhancing nodule.',
+        'sequence_focus': 'multiple',
+        'requires_contrast': True,
+        'images': {'relevant_series': ['flair-raw-axi']},
+    }
+    views = [('std-flair', ['p.png'], ['c.png'], True)]
+    pb = PromptBuilder({'new_finding': ['yes', 'no']}, key_sequences=True)
+    msgs, _ = pb.chat(rec, views, with_answer=True)
+    assert 'Key sequences' in msgs[0]['content'][0]['text']
+    target = msgs[-1]['content'][0]['text']
+    assert target == 'Label: yes\nKey sequences: post-contrast T1 (not available), FLAIR\nA new enhancing nodule.'
+    assert pb.parse(target, 'new_finding') == 'yes'
+    # kapalıyken istem ve hedef eskisiyle aynı
+    old, _ = PromptBuilder({'new_finding': ['yes', 'no']}).chat(rec, views, with_answer=True)
+    assert old[-1]['content'][0]['text'] == 'Label: yes\nA new enhancing nodule.'
+    assert 'Key sequences' not in old[0]['content'][0]['text']
+
+
+def test_parse_sequences():
+    from mrvqa.prompts import parse_sequences
+
+    text = 'Label: yes\nKey sequences: post-contrast T1 (not available), FLAIR, SWI\nBecause...'
+    assert parse_sequences(text) == {'std-t1c': False, 'std-flair': True, 'std-swi': True}
+    assert parse_sequences('Key sequence: T1c, pre-contrast T1, T2') == {
+        'std-t1c': True,
+        'std-t1pre': True,
+        'std-t2': True,
+    }
+    assert parse_sequences('Label: no\nStable.') is None
+
+
+def test_sequence_dropout_keeps_key_and_is_deterministic():
+    from mrvqa.imaging.series import sequence_dropout
+
+    views = [(s, ['p'], ['c'], True) for s in FIVE_SEQUENCES]
+    assert sequence_dropout(views, 0.0, 1) == views
+    for seed in range(40):
+        out = sequence_dropout(views, 1.0, seed, keep=['std-t1c'])
+        assert len(out) == 4 and 'std-t1c' in [v[0] for v in out]
+        assert out == sequence_dropout(views, 1.0, seed, keep=['std-t1c'])
+    assert len({tuple(v[0] for v in sequence_dropout(views, 1.0, s)) for s in range(40)}) > 1
+    assert sequence_dropout(views[:1], 1.0, 1) == views[:1]  # en az bir sekans kalır
+    assert sequence_dropout(views, 1.0, 1, keep=FIVE_SEQUENCES) == views
+
+
+def test_drop_sequences_config_and_views(project, fresh_paths):
+    from mrvqa.imaging import MRIPreparer
+
+    base = dict(owner='baha', model='qwen3vl_lora', run_name='x_valmini', split='val', sample='val_mini_50')
+    cfg = ExperimentConfig(**base, series_mode='five', drop_sequences=('FLAIR', 'std-swi'), key_sequences=True)
+    assert cfg.drop_sequences == ('std-flair', 'std-swi')
+    rc = cfg.run_config('s')
+    assert rc['drop_sequences'] == ['std-flair', 'std-swi'] and rc['key_sequences'] is True
+    assert not {'drop_sequences', 'key_sequences'} & set(ExperimentConfig(**base, series_mode='five').run_config('s'))
+    with pytest.raises(ValueError, match='five'):
+        ExperimentConfig(**base, drop_sequences=('T2',))
+    with pytest.raises(ValueError, match='bilinmeyen sekans'):
+        ExperimentConfig(**base, series_mode='five', drop_sequences=('DWI',))
+
+    prep = MRIPreparer.from_config(
+        ExperimentConfig(**base, series_mode='five', drop_sequences=('FLAIR',), slices_per_series=2, img_size=64),
+        fresh_paths,
+    )
+    rec = next(r for r in project.records['test'] if r['case_id'].startswith('3_'))
+    prep.prepare([rec], workers=1)
+    views = prep.views(rec)
+    assert views and 'std-flair' not in [v[0] for v in views]
+    msgs, _ = PromptBuilder({}).chat(rec, views)
+    assert any('FLAIR' in c.get('text', '') and 'Not available' in c.get('text', '') for c in msgs[-1]['content'])
+
+
+def test_sequence_breakdown():
+    from mrvqa.evaluate import sequence_breakdown
+
+    recs = [
+        dict(qa_id='a', question_type='new_finding', answer_label='yes', sequence_focus='T1c'),
+        dict(qa_id='b', question_type='new_finding', answer_label='no', sequence_focus='T1c'),
+        dict(qa_id='c', question_type='stability', answer_label='stable', sequence_focus='FLAIR'),
+    ]
+    rows = {
+        'a': dict(pred_label='yes', raw='Label: yes\nKey sequences: post-contrast T1\n...'),
+        'b': dict(pred_label='yes', raw='Label: yes\nKey sequences: post-contrast T1 (not available)\n...'),
+        'c': dict(pred_label='stable', raw='Label: stable\nKey sequences: T2\n...'),
+    }
+    shown = {'a': ['std-t1c', 'std-flair'], 'b': ['std-flair'], 'c': ['std-flair']}
+    sb = sequence_breakdown(recs, rows, lambda r: shown[r['qa_id']])
+    assert sb['key_available'] == dict(correct=2, n=2, accuracy=1.0)
+    assert sb['key_missing'] == dict(correct=0, n=1, accuracy=0.0)
+    assert sb['by_focus']['T1c']['accuracy'] == 0.5
+    assert sb['key_naming'] == dict(n=3, exact=2, overlap=2, missing_n=1, flagged=1)

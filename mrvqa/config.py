@@ -64,6 +64,11 @@ class ExperimentConfig:
     #: 'question' = soruya göre seçilen en çok `max_series` seri; 'five' = her soruda beş standart sekans
     #: (kontrastsız T1, kontrastlı T1, T2, FLAIR, SWI; çalışmada olmayan atlanır ve istemde belirtilir).
     series_mode: str = 'question'
+    #: Model cevabında 'Key sequences: ...' satırıyla soruyu cevaplamak için gereken sekansları da söyler
+    #: (istem ve eğitim hedefi değişir; yalnızca beş sekans modunda).
+    key_sequences: bool = False
+    #: Sekans çıkarma ölçümü: bu sekanslar girdiden çıkarılır (ör. ('T1c',)); yalnızca beş sekans modunda.
+    drop_sequences: tuple[str, ...] = ()
     #: Görüntü hazırlığında paralel iş sayısı.
     workers: int = 4
     #: Kaç tahminde bir ilerleme yazılsın.
@@ -78,6 +83,11 @@ class ExperimentConfig:
             raise ValueError(f'split {SPLITS} içinden olmalı, verilen: {self.split!r}')
         if self.series_mode not in SERIES_MODES:
             raise ValueError(f'series_mode {SERIES_MODES} içinden olmalı, verilen: {self.series_mode!r}')
+        from .imaging.series import normalize_sequences
+
+        self.drop_sequences = normalize_sequences(self.drop_sequences)
+        if (self.key_sequences or self.drop_sequences) and self.series_mode != 'five':
+            raise ValueError("key_sequences ve drop_sequences yalnızca series_mode='five' ile kullanılır")
         if not set(self.label_splits) <= set(SPLITS):
             raise ValueError(f'label_splits {SPLITS} içinden olmalı, verilen: {self.label_splits!r}')
         self.label_splits = tuple(self.label_splits)
@@ -115,6 +125,8 @@ class ExperimentConfig:
             img_size=self.img_size,
             max_series=self.max_series,
             **({'series_mode': self.series_mode} if self.series_mode != 'question' else {}),
+            **({'key_sequences': True} if self.key_sequences else {}),
+            **({'drop_sequences': list(self.drop_sequences)} if self.drop_sequences else {}),
             **extra,
         )
 

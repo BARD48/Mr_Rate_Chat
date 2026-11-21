@@ -18,12 +18,17 @@ from .qc import align_summary, overlay_paths
 from .registration import RigidRegistrar
 from .series import (
     FIVE_SEQUENCES,
+    FOCUS_TO_STD,
     PLANE_AXIS,
     SEQ_PREFIX,
     SEQUENCE_LABEL,
+    key_sequences,
+    normalize_sequences,
     plane_of,
     resolve,
     resolve_standard,
+    sequence_dropout,
+    standard_of,
     study_id,
     wanted_series,
 )
@@ -31,6 +36,7 @@ from .slicing import SliceRenderer, orient, pick_slices, window
 
 __all__ = [
     'FIVE_SEQUENCES',
+    'FOCUS_TO_STD',
     'PLANE_AXIS',
     'SEQ_PREFIX',
     'SEQUENCE_LABEL',
@@ -41,12 +47,16 @@ __all__ = [
     'StudyArchive',
     'View',
     'align_summary',
+    'key_sequences',
+    'normalize_sequences',
     'orient',
     'overlay_paths',
     'pick_slices',
     'plane_of',
     'resolve',
     'resolve_standard',
+    'sequence_dropout',
+    'standard_of',
     'study_id',
     'wanted_series',
     'window',

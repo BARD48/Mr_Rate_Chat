@@ -83,6 +83,20 @@ Jeton sayıları Qwen3-VL içindir; başka modelde görüntü başına jeton far
 
 Koşu adında modu belirt (ör. `zeroshot_five_valmini`); `run.json`'da `series_mode` alanı yalnızca `'five'` iken yazılır, eski koşuların kaydı değişmez. İki modun sonuçları ayrı satırlarda raporlanır, birbirine karıştırılmaz.
 
+### Eksik sekans ve gereken sekans (beş sekans modunun ekleri)
+
+Üçü de isteğe bağlıdır ve yalnızca `series_mode='five'` ile çalışır.
+
+| Ne | Nasıl açılır | Ne yapar |
+|---|---|---|
+| Gereken sekansı söyleme | `ExperimentConfig(key_sequences=True)` | İstem modelden etiketin ardından `Key sequences: FLAIR, post-contrast T1` gibi bir satır ister. Eğitim hedefine bu satır kayıttaki `sequence_focus` alanından yazılır; gereken sekans verilmemişse `(not available)` eklenir. Etiket ayrıştırması ve ana ölçü değişmez. |
+| Sekans düşürme (eğitim) | `mrvqa.imaging.sequence_dropout(views, p, seed, keep=key_sequences(r))` | Eğitim örneğinde `p` olasılıkla bir sekansı çıkarır; model her zaman beş sekans görmeye alışmaz. `keep` ile sorunun gerektirdiği sekans korunur (çıkarılırsa model görmeden tahmin etmeyi öğrenir). |
+| Sekans çıkarma ölçümü | `ExperimentConfig(drop_sequences=('T1c',))` | Ölçümde o sekans hiç verilmez. Tam girdiyle farkı, o sekansın hangi soru türleri için gerekli olduğunu gösterir. |
+
+`mrvqa.evaluate.sequence_breakdown` ek ölçüm verir: gereken sekans verildiğinde ve eksikken doğruluk, `sequence_focus` değerine göre doğruluk, modelin söylediği sekansların kayıtla örtüşmesi.
+
+**Sınır:** `sequence_focus` kesin doğru değildir; 20.830 kaydın yalnızca 3.116'sında sekans raporda açıkça yazıyor, kalanı kuraldan ya da soruyu yazan modelden gelir (`sequence_source`). "Gereken sekans" isabetini raporlarken `sequence_source='report'` olan kayıtları ayrıca ver. Sekans çıkarma ölçümü bu alana dayanmaz.
+
 Önbellek ayarlara göre ayrılır (ör. `slices_aligned_s5_px384/`). Varsayılanı değiştirirsen yeni kesitler çıkarılır, eskiler bozulmaz; değişikliği sonuç raporunda yaz.
 
 ## 4. Koşu adlandırma ve dosyalar
