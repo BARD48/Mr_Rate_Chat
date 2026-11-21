@@ -20,6 +20,7 @@ from typing import Any
 
 from ._compat import deprecated
 from .data import Record
+from .imaging.series import FIVE_SEQUENCES, SEQUENCE_LABEL
 
 SYSTEM = (
     "You are a neuroradiologist comparing a patient's prior and current brain or spine MRI studies. "
@@ -71,6 +72,7 @@ class PromptBuilder:
         images: list[str] = []
         for s, pr, cu, aligned in views:
             note = ALIGNED_NOTE if aligned else ''
+            s = SEQUENCE_LABEL.get(s, s)  # beş sekans modunda okunur ad
             content.append(
                 {
                     'type': 'text',
@@ -82,6 +84,11 @@ class PromptBuilder:
             content.append({'type': 'text', 'text': f'Current study, series {s}:'})
             content += [image_item(p) for p in cu]
             images += cu
+        shown = {v[0] for v in views}
+        if shown & set(FIVE_SEQUENCES):  # beş sekans modu: eksik sekansları açıkça söyle
+            missing = [SEQUENCE_LABEL[s] for s in FIVE_SEQUENCES if s not in shown]
+            if missing:
+                content.append({'type': 'text', 'text': f'Not available in one or both studies: {", ".join(missing)}.'})
         content.append({'type': 'text', 'text': self.question(record)})
         msgs: Messages = [
             {'role': 'system', 'content': [{'type': 'text', 'text': self.system}]},

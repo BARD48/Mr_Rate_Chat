@@ -16,12 +16,24 @@ from .cache import CacheLayout
 from .prep import MRIPreparer, View
 from .qc import align_summary, overlay_paths
 from .registration import RigidRegistrar
-from .series import PLANE_AXIS, SEQ_PREFIX, plane_of, resolve, study_id, wanted_series
+from .series import (
+    FIVE_SEQUENCES,
+    PLANE_AXIS,
+    SEQ_PREFIX,
+    SEQUENCE_LABEL,
+    plane_of,
+    resolve,
+    resolve_standard,
+    study_id,
+    wanted_series,
+)
 from .slicing import SliceRenderer, orient, pick_slices, window
 
 __all__ = [
+    'FIVE_SEQUENCES',
     'PLANE_AXIS',
     'SEQ_PREFIX',
+    'SEQUENCE_LABEL',
     'CacheLayout',
     'MRIPreparer',
     'RigidRegistrar',
@@ -34,6 +46,7 @@ __all__ = [
     'pick_slices',
     'plane_of',
     'resolve',
+    'resolve_standard',
     'study_id',
     'wanted_series',
     'window',

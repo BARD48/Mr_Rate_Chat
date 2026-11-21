@@ -62,8 +62,10 @@ class MRIPreparer:
         max_rot_deg: float = 30.0,
         max_shift_mm: float = 80.0,
         min_gain: float = -0.01,
+        series_mode: str = 'question',
     ) -> None:
         self.data_root, self.cache_dir = data_root, cache_dir
+        self.series_mode = series_mode
         self.n_slices, self.img_size, self.max_series, self.align = slices_per_series, img_size, max_series, align
         self.registrar = RigidRegistrar(
             seed=seed, max_rot_deg=max_rot_deg, max_shift_mm=max_shift_mm, min_gain=min_gain
@@ -85,6 +87,7 @@ class MRIPreparer:
             config.img_size,
             config.max_series,
             align=config.align,
+            series_mode=config.series_mode,
         )
 
     def __repr__(self) -> str:
@@ -99,7 +102,7 @@ class MRIPreparer:
 
     # ---------- hangi seriler ----------
     def wanted_series(self, r: Record) -> list[str]:
-        return wanted_series(r, self.max_series)
+        return wanted_series(r, self.max_series, self.series_mode)
 
     # ---------- hizalamasız, çalışma başına ----------
     def extract_study(self, archive: str, series_list: Sequence[str]) -> dict[str, list[str]]:
