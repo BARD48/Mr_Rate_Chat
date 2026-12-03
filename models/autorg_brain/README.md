@@ -29,7 +29,8 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 
 Modele özgü gözlemler, sorunlar, erişim durumu.
 
-- **Henüz Colab'da çalıştırılmadı** (model hücresi 03.12.2026'da depoya göre yazıldı).
-- Depoda kurulum talimatı ve requirements dosyası yok; geliştirme ortamı Python 3.8. Colab'da eksik paket çıkarsa model hücresindeki `!pip install` satırına eklenecek.
-- Demo girdisi 155×240×240, 1 mm hacim (BraTS benzeri, büyük olasılıkla kafatası çıkarılmış). Bizim NIfTI'ler ham. Raporlar anlamsızsa kafatası çıkarma eklemek gerekebilir.
+- **Yerelde çalıştırıldı (04.12.2026):** Windows 11, RTX 5070 Ti Laptop (12 GB), Python 3.12, torch 2.11 + CUDA 12.8, transformers 5, NumPy 2. Colab'da henüz denenmedi.
+- Depoda kurulum talimatı ve requirements dosyası yok (geliştirme ortamı Python 3.8). Gereken paketler model hücresindeki `!pip install` satırlarında. Yeni kütüphanelerle çalışması için gereken yamalar `_autorg_compat` içinde.
+- **Hız:** Model planları 1 mm izotrop. Bizim seriler 0,5 mm ya da 4–5 mm kalın kesitli. Yeniden örneklemeyi AutoRG'ye bırakınca bir çalışma (3 seri) ~15 dk sürüyordu; girdiyi önce 1 mm'ye örnekleyince (`resample_mm=1.0`) ~2 dk. GPU tepe ~5 GB.
+- İlk gerçek raporlar anlamlı görünüyor (ör. "The bilateral frontal and parietal lobes show high signal intensity on FLAIR images…"). Kafatası çıkarma şimdilik yok. Küresel cümlelerde bazen tekrara düşme oluyor.
 - AutoRG çoklu vakada sonuçları girdi sırasıyla döndürmeyebilir. Bu yüzden her seri ayrı çağrılıyor.
