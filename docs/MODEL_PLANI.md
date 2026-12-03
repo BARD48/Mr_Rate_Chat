@@ -15,9 +15,9 @@ Amaç: boylamsal beyin MR soru-cevabında **en sık etiket tabanını açıkça 
 | Model | Klasör | Yol | Sahip | Durum |
 |---|---|---|---|---|
 | Qwen3-VL-8B + LoRA (referans pilot) | [`models/qwen3vl_lora`](../models/qwen3vl_lora) | 1. yol, 2B kesit, ince ayar | **Baha** | Pilot notebook hazır, test edildi |
-| MedGemma 1.5 4B | [`models/medgemma_1_5`](../models/medgemma_1_5) | 1. yol, 2B kesit | **İbrahim** | Starter hazır (model hücresi dolu) |
+| MedGemma 1.5 4B | [`models/medgemma_1_5`](../models/medgemma_1_5) | 1. yol, 2B kesit | **Muhammed** | Starter hazır (model hücresi dolu) |
 | NeuroVFM-LLM | [`models/neurovfm_llm`](../models/neurovfm_llm) | 2. yol, 3B, çalışma başına bulgu | **Murat** | Starter hazır (model API'si doğrulanmalı) |
-| AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **Muhammed** | Starter hazır (model hücresi doldurulacak) |
+| AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **İbrahim** | Model hücresi yazıldı (Colab'da doğrulanmalı) |
 | BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Starter hazır (checkpoint erişimi doğrulanmalı) |
 | M3D-LaMed | [`models/m3d_lamed`](../models/m3d_lamed) | 1. yol, 3B hacim | boşta | Starter hazır (model hücresi doldurulacak) |
 | PIRTA | [`models/pirta`](../models/pirta) | 2. yol, retrieval destekli rapor | boşta | Starter hazır (model hücresi doldurulacak) |
