@@ -8,3 +8,9 @@ Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. 
 |---:|---|---|---|---:|---:|---|---:|---|
 | 1 | qwen3vl_lora | baha | [lora150_testpilot](../models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json) | 0.689 | 0.727 | ✅ | 0.0% | 2026-11-19 |
 | 2 | qwen3vl_lora | baha | [zeroshot_testpilot](../models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json) | 0.654 | 0.657 | ✅ | 0.0% | 2026-11-18 |
+
+## val_mini_50 (val, 294 soru) · taban mikro 0.5544 / makro 0.5347
+
+| # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
+|---:|---|---|---|---:|---:|---|---:|---|
+| 1 | autorg_brain | ibrahim | [report_valmini](../models/autorg_brain/results/ibrahim_report_valmini/metrics.json) | 0.459 | 0.459 | — | 0.0% | 2026-12-04 |

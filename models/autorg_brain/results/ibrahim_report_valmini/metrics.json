@@ -1,0 +1,106 @@
+{
+ "model": "autorg_brain",
+ "owner": "ibrahim",
+ "run": "report_valmini",
+ "split": "val",
+ "sample": "val_mini_50",
+ "date": "2026-12-04",
+ "config": {
+  "sample": "val_mini_50",
+  "split": "val",
+  "align": true,
+  "slices": 5,
+  "img_size": 384,
+  "max_series": 2,
+  "model_id": "JiayuLei/AutoRG_Brain (RGv1 + SEG)",
+  "llm_chk": "AutoRG_Brain_RGv1",
+  "seg_chk": "AutoRG_Brain_SEG",
+  "eval_mode": "region_segtool",
+  "sequences": [
+   "T2FLAIR",
+   "T2WI",
+   "T1WI"
+  ],
+  "resample_mm": 1.0,
+  "answerer": "Qwen/Qwen3-8B"
+ },
+ "result": {
+  "n": 294,
+  "micro": 0.4592,
+  "macro": 0.4591,
+  "missing": 0,
+  "per_type": {
+   "interval_change": {
+    "correct": 20,
+    "n": 43,
+    "missing": 0,
+    "accuracy": 0.4651
+   },
+   "lesion_location": {
+    "correct": 22,
+    "n": 50,
+    "missing": 0,
+    "accuracy": 0.44
+   },
+   "enhancement_pattern": {
+    "correct": 11,
+    "n": 25,
+    "missing": 0,
+    "accuracy": 0.44
+   },
+   "new_finding": {
+    "correct": 24,
+    "n": 46,
+    "missing": 0,
+    "accuracy": 0.5217
+   },
+   "overall_summary": {
+    "correct": 4,
+    "n": 28,
+    "missing": 0,
+    "accuracy": 0.1429
+   },
+   "treatment_response": {
+    "correct": 2,
+    "n": 8,
+    "missing": 0,
+    "accuracy": 0.25
+   },
+   "resolution": {
+    "correct": 7,
+    "n": 13,
+    "missing": 0,
+    "accuracy": 0.5385
+   },
+   "surgical_status": {
+    "correct": 4,
+    "n": 17,
+    "missing": 0,
+    "accuracy": 0.2353
+   },
+   "complication": {
+    "correct": 7,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.5833
+   },
+   "stability": {
+    "correct": 24,
+    "n": 40,
+    "missing": 0,
+    "accuracy": 0.6
+   },
+   "measurement_change": {
+    "correct": 10,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.8333
+   }
+  }
+ },
+ "baseline": {
+  "micro": 0.5544,
+  "macro": 0.5347
+ },
+ "unparsed_rate": 0.0
+}
