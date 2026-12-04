@@ -23,7 +23,7 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 
 | Koşu | Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
-| | | | | | | | | | |
+| [ibrahim_report_valmini](results/ibrahim_report_valmini/metrics.json) | val_mini_50 (294 soru) | sıfır atış (RGv1 + SEG, `region_segtool`) | Çalışma başına FLAIR + T2 + kontrastsız T1, birer seri; 1 mm izotrop, 3B, hizalama yok, kafatası çıkarma yok. Cevaplayıcı Qwen3-8B 4-bit | 0,459 | 0,459 | 0,554 / 0,535 | %0 | RTX 5070 Ti 12 GB; raporlar 193 dk, cevaplama 73 dk | Tabanın altında. Zayıf: overall_summary 0,14 (21 "stable" sorusunun çoğuna mixed/progression), surgical_status 0,24, lesion_location 0,44 (31 "left" sorusunun 25'ine "right"). Anormallik maskesi lezyona oturmuyor, beyne dağılıyor (bkz. Notlar) |
 
 ## Notlar
 
@@ -34,3 +34,5 @@ Modele özgü gözlemler, sorunlar, erişim durumu.
 - **Hız:** Model planları 1 mm izotrop. Bizim seriler 0,5 mm ya da 4–5 mm kalın kesitli. Yeniden örneklemeyi AutoRG'ye bırakınca bir çalışma (3 seri) ~15 dk sürüyordu; girdiyi önce 1 mm'ye örnekleyince (`resample_mm=1.0`) ~2 dk. GPU tepe ~5 GB.
 - İlk gerçek raporlar anlamlı görünüyor (ör. "The bilateral frontal and parietal lobes show high signal intensity on FLAIR images…"). Kafatası çıkarma şimdilik yok. Küresel cümlelerde bazen tekrara düşme oluyor.
 - AutoRG çoklu vakada sonuçları girdi sırasıyla döndürmeyebilir. Bu yüzden her seri ayrı çağrılıyor.
+- **Sıfır atış val analizi (04.12.2026):** Taraf yanlışlığının nedeni görüntü yönü değil. AutoRG'nin anatomi bölütlemesi (Hammers etiketleri) sol ve sağ bölgeleri fiziksel olarak doğru tarafa koyuyor. Rapordaki taraf, anormallik maskesinin örtüştüğü anatomik bölgeden geliyor. Sorun şu: anormallik maskesi lezyonu bulmuyor, beyne dağılıyor. Örneğin sol beyincikte metastazı olan bir çalışmada maskenin %61'i sağda kalıyor ve rapor "right temporal lobe" diyor. Olası neden: bölütleme modeli kafatası çıkarılmış verilerle (BraTS, ISLES, WMH) eğitildi, bizim girdilerde kafatası duruyor. Sonraki deney, val'de kafatası çıkarma.
+- **Yerel cevaplama:** transformers 5, `kernels` paketi kuruluysa HF Hub çekirdeklerini (liger) varsayılan olarak açıyor. Bu çekirdekler triton istiyor, triton da Windows'ta yok. Yerelde `USE_HUB_KERNELS=NO` gerekiyor; Colab'da sorun olmaz. 12 GB kartta 4-bit Qwen3-8B soru başına ~15 sn sürüyor (cevap gerekçeyle birlikte ~60 token).
