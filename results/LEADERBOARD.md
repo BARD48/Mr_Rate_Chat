@@ -2,6 +2,12 @@
 
 Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. Yalnızca **aynı örneklemdeki** sonuçlar birbiriyle karşılaştırılabilir. Ölçü: kapalı etiket doğruluğu, `differential_reasoning` hariç (bkz. docs/DENEY_PROTOKOLU.md). Taban: her soru türü için train'deki en sık etiket.
 
+## test_mini_100 (test, 617 soru) · taban mikro 0.5397 / makro 0.5196
+
+| # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
+|---:|---|---|---|---:|---:|---|---:|---|
+| 1 | autorg_brain | ibrahim | [report_testmini](../models/autorg_brain/results/ibrahim_report_testmini/metrics.json) | 0.396 | 0.441 | — | 0.0% | 2026-12-05 |
+
 ## test_pilot_50 (test, 289 soru) · taban mikro 0.5606 / makro 0.5236
 
 | # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |

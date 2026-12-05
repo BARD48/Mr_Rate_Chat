@@ -5,7 +5,7 @@
 | **Sahip** | İbrahim |
 | **Yol** | 2. yol: 3B, sekans başına bölgesel rapor → ortak cevaplayıcı |
 | **Kaynak** | https://github.com/ljy19970415/AutoRG-Brain · ağırlıklar: https://huggingface.co/JiayuLei/AutoRG_Brain (MIT, kapısız) |
-| **GPU (tahmini)** | Depoda yazmıyor; T4 ile başla, bellek yetmezse L4/A100 |
+| **GPU** | AutoRG tepe ~5 GB (1 mm girdiyle); cevaplayıcı Qwen3-8B 4-bit ~7 GB. 12 GB kart yetiyor, T4 da yetmeli |
 | **Notebook** | [`starter.ipynb`](starter.ipynb) |
 
 ## İlk adımlar
@@ -24,6 +24,7 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 | Koşu | Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
 | [ibrahim_report_valmini](results/ibrahim_report_valmini/metrics.json) | val_mini_50 (294 soru) | sıfır atış (RGv1 + SEG, `region_segtool`) | Çalışma başına FLAIR + T2 + kontrastsız T1, birer seri; 1 mm izotrop, 3B, hizalama yok, kafatası çıkarma yok. Cevaplayıcı Qwen3-8B 4-bit | 0,459 | 0,459 | 0,554 / 0,535 | %0 | RTX 5070 Ti 12 GB; raporlar 193 dk, cevaplama 73 dk | Tabanın altında. Zayıf: overall_summary 0,14 (21 "stable" sorusunun çoğuna mixed/progression), surgical_status 0,24, lesion_location 0,44 (31 "left" sorusunun 25'ine "right"). Anormallik maskesi lezyona oturmuyor, beyne dağılıyor (bkz. Notlar) |
+| [ibrahim_report_testmini](results/ibrahim_report_testmini/metrics.json) | test_mini_100 (617 soru) | sıfır atış, val ile aynı ayar (son ayar; test bir kez) | aynı | 0,396 | 0,441 | 0,540 / 0,520 | %0 | RTX 5070 Ti 12 GB; raporlar 351 dk, cevaplama ~3,5 sa (kesintiler yüzünden 3 parça; kayıtlı cevaplar korundu, ayar aynı) | Tabanın altında, val ile tutarlı. En zayıf: treatment_response 0,06, surgical_status 0,09, overall_summary 0,15. En iyi: complication 0,69, new_finding 0,63, stability 0,61 |
 
 ## Notlar
 
