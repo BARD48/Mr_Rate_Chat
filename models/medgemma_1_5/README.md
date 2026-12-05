@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Sahip** | İbrahim |
+| **Sahip** | Muhammed |
 | **Yol** | 1. yol: 2B kesit, doğrudan soru-cevap |
 | **Kaynak** | https://huggingface.co/google/medgemma-1.5-4b-it |
 | **GPU (tahmini)** | T4 yeter (4B bf16 ~9 GB); L4/A100 daha hızlı |
