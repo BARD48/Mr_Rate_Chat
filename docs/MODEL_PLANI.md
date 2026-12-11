@@ -19,6 +19,7 @@ Amaç: boylamsal beyin MR soru-cevabında **en sık etiket tabanını açıkça 
 | NeuroVFM-LLM | [`models/neurovfm_llm`](../models/neurovfm_llm) | 2. yol, 3B, çalışma başına bulgu | **Murat** | Starter hazır (model API'si doğrulanmalı) |
 | AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **İbrahim** | Sıfır atış bitti (val + test, tabanın altında) |
 | BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Starter hazır (checkpoint erişimi doğrulanmalı) |
+| Qwen3.8-27B + radyoloji LoRA'sı (Medico) | [`models/qwen38_radiology`](../models/qwen38_radiology) | 1. yol, 2B kesit | **İbrahim** | Sıfır atış bitti (val + test, adaptör kapalı; tabanın üstünde) |
 | M3D-LaMed | [`models/m3d_lamed`](../models/m3d_lamed) | 1. yol, 3B hacim | boşta | Starter hazır (model hücresi doldurulacak) |
 | PIRTA | [`models/pirta`](../models/pirta) | 2. yol, retrieval destekli rapor | boşta | Starter hazır (model hücresi doldurulacak) |
 | Brainfound | [`models/brainfound`](../models/brainfound) | 2. yol | boşta | Starter hazır (erişim doğrulanmalı) |
@@ -51,6 +52,7 @@ Kaynak: literatür raporu (18.11.2026). Erişim koşulları değişebilir; başl
 | Brainfound | https://doi.org/10.1016/j.patter.2026.101538 | Doğrulanmalı | Beyin CT/MR çok görevli temel model |
 | BTReport | https://github.com/KurtLabUW/BTReport | Açık | BraTS biçimi NIfTI + tümör maskesi bekler; yalnızca tümörlü çiftler |
 | Qwen3-VL | https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct | Açık | Genel VLM; LoRA ile ince ayar referansımız |
+| Qwen3.8-27B + Medico LoRA | https://huggingface.co/Medico/Qwen3.8-27B-Radiology-Impression | Açık (Apache-2.0) | Temel model görüntü-dil; adaptör yalnızca metinle (bulgu → sonuç) eğitildi, değerlendirme sonucu yayımlanmadı. 27B: 4-bit ~20 GB |
 
 ## 5. Aşamalar
 

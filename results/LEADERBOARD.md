@@ -6,7 +6,8 @@ Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. 
 
 | # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
 |---:|---|---|---|---:|---:|---|---:|---|
-| 1 | autorg_brain | ibrahim | [report_testmini](../models/autorg_brain/results/ibrahim_report_testmini/metrics.json) | 0.396 | 0.441 | — | 0.0% | 2026-12-05 |
+| 1 | qwen38_radiology | ibrahim | [base_testmini](../models/qwen38_radiology/results/ibrahim_base_testmini/metrics.json) | 0.607 | 0.655 | ✅ | 0.3% | 2026-12-11 |
+| 2 | autorg_brain | ibrahim | [report_testmini](../models/autorg_brain/results/ibrahim_report_testmini/metrics.json) | 0.396 | 0.441 | — | 0.0% | 2026-12-05 |
 
 ## test_pilot_50 (test, 289 soru) · taban mikro 0.5606 / makro 0.5236
 
@@ -19,4 +20,6 @@ Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. 
 
 | # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
 |---:|---|---|---|---:|---:|---|---:|---|
-| 1 | autorg_brain | ibrahim | [report_valmini](../models/autorg_brain/results/ibrahim_report_valmini/metrics.json) | 0.459 | 0.459 | — | 0.0% | 2026-12-04 |
+| 1 | qwen38_radiology | ibrahim | [base_valmini](../models/qwen38_radiology/results/ibrahim_base_valmini/metrics.json) | 0.668 | 0.673 | ✅ | 0.7% | 2026-12-11 |
+| 2 | qwen38_radiology | ibrahim | [lora_valmini](../models/qwen38_radiology/results/ibrahim_lora_valmini/metrics.json) | 0.632 | 0.656 | ✅ | 0.7% | 2026-12-11 |
+| 3 | autorg_brain | ibrahim | [report_valmini](../models/autorg_brain/results/ibrahim_report_valmini/metrics.json) | 0.459 | 0.459 | — | 0.0% | 2026-12-04 |
