@@ -6,7 +6,8 @@ Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. 
 
 | # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
 |---:|---|---|---|---:|---:|---|---:|---|
-| 1 | autorg_brain | ibrahim | [report_testmini](../models/autorg_brain/results/ibrahim_report_testmini/metrics.json) | 0.396 | 0.441 | — | 0.0% | 2026-12-05 |
+| 1 | qwen38_radiology | ibrahim | [base_testmini](../models/qwen38_radiology/results/ibrahim_base_testmini/metrics.json) | 0.607 | 0.655 | ✅ | 0.3% | 2026-12-11 |
+| 2 | autorg_brain | ibrahim | [report_testmini](../models/autorg_brain/results/ibrahim_report_testmini/metrics.json) | 0.396 | 0.441 | — | 0.0% | 2026-12-05 |
 
 ## test_pilot_50 (test, 289 soru) · taban mikro 0.5606 / makro 0.5236
 
