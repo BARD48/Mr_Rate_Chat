@@ -17,6 +17,7 @@
 /models/braindiff/          @demiraay
 
 # TODO: GitHub kullanıcı adları öğrenilince ilgili satırın yorumunu kaldır.
-# /models/medgemma_1_5/     @<ibrahim-github-adi>
+# /models/medgemma_1_5/     @<muhammed-github-adi>
 # /models/neurovfm_llm/     @<murat-github-adi>
-# /models/autorg_brain/     @<muhammed-github-adi>
+# /models/autorg_brain/     @<ibrahim-github-adi>
+# /models/qwen38_radiology/ @<ibrahim-github-adi>
