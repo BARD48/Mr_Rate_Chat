@@ -29,8 +29,11 @@ Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloy
 
 | Koşu | Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
-| | | | | | | | | | |
+| [ibrahim_lora_valmini](results/ibrahim_lora_valmini/metrics.json) | val_mini_50 (294 soru) | sıfır atış, Medico adaptörü açık | 2 seri × 5 kesit, hizalı (önceki → güncel, rijit), 2B, 384 px; 4-bit, `enable_thinking=False` | 0,632 | 0,656 | 0,554 / 0,535 | %0,7 (2 soru: serisi olmayan çift) | Colab L4 24 GB; ~70 dk (~14 sn/soru) | Tabanın üstünde ama adaptörsüz koşunun altında. stability, new_finding, overall_summary ve complication türlerinde neredeyse hep çoğunluk cevabı ("stable"/"no"), doğruluk tabana eşit. Kazanç interval_change (0,63; taban 0,19) ve enhancement_pattern'den (0,64; taban 0,44) |
+| [ibrahim_base_valmini](results/ibrahim_base_valmini/metrics.json) | val_mini_50 (294 soru) | sıfır atış, adaptör kapalı (aynı yüklü model) | aynı | 0,668 | 0,673 | 0,554 / 0,535 | %0,7 (aynı 2 soru) | Colab L4 24 GB; ~65 dk (~13 sn/soru) | Val'de en iyisi. Adaptörlü koşuyla 294 sorunun yalnızca 21'inde farklı cevap; fark surgical_status (0,47 / 0,35), resolution (0,46 / 0,31) ve treatment_response'tan (0,50 / 0,38) |
 
 ## Notlar
 
 - **Yerel sınama (10.12.2026):** Model hücresi, gerçek yapılandırmanın küçültülmüş ve rastgele ağırlıklı bir kopyası ve Medico ile aynı ad biçiminde sahte bir adaptörle sentetik veride uçtan uca çalıştırıldı (bf16 ve 4-bit). Adaptörün bütün katmanları yüklendi; adaptör açık ve kapalıyken çıktılar farklı; iki koşu ayrı kaydedildi. Gerçek 27B model henüz çalıştırılmadı.
+- **Colab, L4 (11.12.2026):** Gerçek modelde adaptörün bütün katmanları yüklendi (512 tensör, 256 LoRA katmanı, eksik 0, fazla 0). Cevaplar `Label: ...` ile başlıyor, ardından tek cümlelik bir gerekçe geliyor; `<think>` yok. İlk açılışta indirme ve yükleme ~7,5 dk sürdü.
+- **Val karşılaştırması:** Radyoloji adaptörü val'de katkı sağlamadı, tersine biraz düşürdü (makro 0,632'ye karşı 0,668). Adaptör yalnızca metinle, bulgulardan sonuç yazmak için eğitildi; kesitlere bakıp soru cevaplamaya yardımı görünmüyor. Test için val'deki en iyi ayar **adaptör kapalı** (`base_testmini`).
