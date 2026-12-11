@@ -19,7 +19,7 @@ Amaç: boylamsal beyin MR soru-cevabında **en sık etiket tabanını açıkça 
 | NeuroVFM-LLM | [`models/neurovfm_llm`](../models/neurovfm_llm) | 2. yol, 3B, çalışma başına bulgu | **Murat** | Starter hazır (model API'si doğrulanmalı) |
 | AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **İbrahim** | Sıfır atış bitti (val + test, tabanın altında) |
 | BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Starter hazır (checkpoint erişimi doğrulanmalı) |
-| Qwen3.8-27B + radyoloji LoRA'sı (Medico) | [`models/qwen38_radiology`](../models/qwen38_radiology) | 1. yol, 2B kesit | **İbrahim** | Starter hazır (model hücresi dolu; L4/A100 gerekli) |
+| Qwen3.8-27B + radyoloji LoRA'sı (Medico) | [`models/qwen38_radiology`](../models/qwen38_radiology) | 1. yol, 2B kesit | **İbrahim** | Sıfır atış bitti (val + test, adaptör kapalı; tabanın üstünde) |
 | M3D-LaMed | [`models/m3d_lamed`](../models/m3d_lamed) | 1. yol, 3B hacim | boşta | Starter hazır (model hücresi doldurulacak) |
 | PIRTA | [`models/pirta`](../models/pirta) | 2. yol, retrieval destekli rapor | boşta | Starter hazır (model hücresi doldurulacak) |
 | Brainfound | [`models/brainfound`](../models/brainfound) | 2. yol | boşta | Starter hazır (erişim doğrulanmalı) |
