@@ -1,0 +1,100 @@
+{
+ "model": "qwen38_radiology",
+ "owner": "ibrahim",
+ "run": "base_testpilot",
+ "split": "test",
+ "sample": "test_pilot_50",
+ "date": "2026-12-11",
+ "config": {
+  "sample": "test_pilot_50",
+  "split": "test",
+  "align": true,
+  "slices": 5,
+  "img_size": 384,
+  "max_series": 2,
+  "model_id": "Qwen/Qwen3.8-27B",
+  "adapter_id": null,
+  "images": true,
+  "load_in_4bit": true,
+  "max_new_tokens": 80
+ },
+ "result": {
+  "n": 289,
+  "micro": 0.654,
+  "macro": 0.5848,
+  "missing": 0,
+  "per_type": {
+   "measurement_change": {
+    "correct": 6,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.5
+   },
+   "lesion_location": {
+    "correct": 29,
+    "n": 54,
+    "missing": 0,
+    "accuracy": 0.537
+   },
+   "surgical_status": {
+    "correct": 5,
+    "n": 8,
+    "missing": 0,
+    "accuracy": 0.625
+   },
+   "enhancement_pattern": {
+    "correct": 9,
+    "n": 17,
+    "missing": 0,
+    "accuracy": 0.5294
+   },
+   "stability": {
+    "correct": 51,
+    "n": 52,
+    "missing": 0,
+    "accuracy": 0.9808
+   },
+   "new_finding": {
+    "correct": 29,
+    "n": 49,
+    "missing": 0,
+    "accuracy": 0.5918
+   },
+   "overall_summary": {
+    "correct": 17,
+    "n": 29,
+    "missing": 0,
+    "accuracy": 0.5862
+   },
+   "interval_change": {
+    "correct": 24,
+    "n": 39,
+    "missing": 0,
+    "accuracy": 0.6154
+   },
+   "complication": {
+    "correct": 13,
+    "n": 15,
+    "missing": 0,
+    "accuracy": 0.8667
+   },
+   "treatment_response": {
+    "correct": 0,
+    "n": 4,
+    "missing": 0,
+    "accuracy": 0.0
+   },
+   "resolution": {
+    "correct": 6,
+    "n": 10,
+    "missing": 0,
+    "accuracy": 0.6
+   }
+  }
+ },
+ "baseline": {
+  "micro": 0.5606,
+  "macro": 0.5236
+ },
+ "unparsed_rate": 0.0
+}
