@@ -18,7 +18,7 @@ Bu notebook modeli **eğitmez**: BrainDiff'i yayımlanmış ağırlıklarıyla �
    - [`mlinslab/neurovfm-llm`](https://huggingface.co/mlinslab/neurovfm-llm) (bağlayıcı ve Qwen3-14B, ~30 GB)
 
    BrainDiff'in kendi ağırlıkları (`kkpatel25/BrainDiff`) açık.
-2. **Ön işleme.** Notebook'u ön işleme hücresine (`exp.prepare_images(model)`) kadar çalıştır. Model gerekmez; HD-BET için GPU önerilir, T4 ya da L4 yeter. Sonuç Drive'daki ortak önbelleğe yazılır ve çalışma başına bir kez yapılır.
+2. **Ön işleme.** GPU'lu bir oturumda (T4 ya da L4 yeter) notebook'u ön işleme hücresine (`exp.prepare_images(model)`) kadar çalıştır. Model gerekmez. Sonuç Drive'daki ortak önbelleğe yazılır ve çalışma başına bir kez yapılır. CPU oturumunda yapma: HD-BET CPU'da çok yavaş, Mac'teki CPU denemesinde hiç ilerlemedi.
 3. **Model.** A100, yüksek RAM oturumunda: `exp.preview(model)` → `exp.generate_reports(model)` → `exp.run(model)`. Hücre GPU belleği 35 GB'ın altındaysa ağırlıkları indirmeden durur.
 
 ## Girdi: Drive arşivlerinden şablon uzayına
@@ -32,7 +32,7 @@ BrainDiff, MNI şablon uzayına hizalı (193×229×193, 1 mm), kafatası çıkar
 | 3. Çalışma içi hizalama | Diğer seriler merkeze rijit hizalanır, maske hepsine uygulanır | ANTs (`Rigid`, Mattes) |
 | 4. Şablona hizalama | Maskeli merkez şablona afin hizalanır; aynı dönüşüm bütün serilere uygulanır | ANTs (`Affine`), TemplateFlow `MNI152NLin2009cSym` |
 
-- **Önbellek:** `mrvqa_cache/braindiff_mni/<çalışma>/{T1w,T1ce,T2w,FLAIR}.nii.gz`. Yanındaki `series.json` seçilen serileri, kesit kalınlığını, hizalama göstergesini (`template_corr`: şablon beyniyle korelasyon) ve beyin hacmini (`brain_ml`) tutar.
+- **Önbellek:** `mrvqa_cache/braindiff_mni/<çalışma>/{T1w,T1ce,T2w,FLAIR}.nii.gz`. Yanındaki `series.json` seçilen serileri, kesit kalınlığını, hizalama göstergesini (`template_corr`: şablon beyniyle korelasyon) ve beyin hacmini (`brain_ml`) tutar. `template_corr` merkez seri T1 olduğunda anlamlıdır; merkez FLAIR ya da T2 ise kontrast farklı olduğu için düşük ya da negatif çıkabilir.
 - **Hata:** ön işlemesi hata veren çalışma `error.txt` ile işaretlenir ve o çift için rapor üretilmez; koşu durmaz. Yeniden denemek için `BrainDiff(retry_errors=True)`.
 - **Kontrastlı T1:** adı `-N` ile biten T1 serisi (ör. `t1w-raw-axi-2`); yoksa verilmez. Veride kontrast bilgisi yok ([docs/VERI_KAYNAKLARI.md](../../docs/VERI_KAYNAKLARI.md), 4.4).
 - **Modele verilenler:** yalnızca iki çekimde de bulunan sekanslar (BrainDiff'in kuralı). Ortak sekans yoksa rapor üretilmez.
@@ -43,11 +43,14 @@ BrainDiff, MNI şablon uzayına hizalı (193×229×193, 1 mm), kafatası çıkar
 
 ## Sınananlar ve sınanmayanlar
 
-**Yerelde sınandı** (GPU'suz; MNI kafa şablonundan türetilmiş sahte çekimlerle, BrainDiff ve NeuroVFM'in gerçek koduyla):
+**Yerelde sınandı** (MNI kafa şablonundan türetilmiş sahte çekimlerle; ANTs, HD-BET, BrainDiff ve NeuroVFM'in gerçek koduyla):
+- **Hizalama (gerçek ANTs).** Bilinen miktarda döndürülüp kaydırılmış, farklı kesit kalınlığında, ters yönde saklanmış ve 4B sahte çekimler şablon ızgarasına geri oturdu (beklenen görüntüyle korelasyon en az 0,91).
+- **Sağ-sol korunuyor.** Beynin soluna konan işaret ön işlemeden sonra da solda.
+- **Beyin maskesi (gerçek HD-BET, Mac GPU'su).** Şablon kafasında bilinen maskeyle Dice 0,99.
 - Seri seçimi ve 4B serilerin ilk hacminin alınması.
 - Girdinin BrainDiff'in kendi koduyla kurulması: seri başına 2016 × 1024 belirteç, modalite dizinleri, istemdeki yer tutucu sayısı.
 - `neurovfm` paketinin kurulmadan, yalnızca ViT ve perceiver modülleriyle içe aktarılması.
-- Uçtan uca akış sahte ağla: ön işleme → rapor → ortak cevaplayıcı → `metrics.json`.
+- Uçtan uca akış sahte ağla: ön işleme → rapor → ortak cevaplayıcı → `metrics.json`; hata veren çalışmanın koşuyu durdurmaması.
 
 **Colab'da ilk çalıştırmada doğrulanacak:**
 - **flash-attn derlemesi** (en olası sorun; aşağıda "Kurulum riski").
