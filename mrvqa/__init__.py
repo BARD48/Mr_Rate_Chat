@@ -19,7 +19,7 @@ Hızlı kullanım:
 Ayrıntı: docs/MIMARI.md, CONTRIBUTING.md ve docs/DENEY_PROTOKOLU.md.
 """
 
-from .config import ExperimentConfig
+from .config import ExperimentConfig, five_sequence_budget
 from .experiment import Experiment, ReportStore
 from .imaging import MRIPreparer
 from .log import install_default_handler, set_verbosity
@@ -48,6 +48,7 @@ __all__ = [
     'BaseModel',
     'Experiment',
     'ExperimentConfig',
+    'five_sequence_budget',
     'MRIPreparer',
     'MeasurementModel',
     'ModelContext',

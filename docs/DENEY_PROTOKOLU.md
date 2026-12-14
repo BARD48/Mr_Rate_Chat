@@ -60,8 +60,42 @@ Aynı işin işlev hâli: `mrvqa.sampling.make_sample(...)` ve `save_sample(...)
 | `slices_per_series` | 5 | Seri başına kesit (önceki ve güncel için ayrı ayrı) |
 | `max_series` | 2 | Soru başına en fazla seri (`relevant_series` sırasıyla) |
 | `img_size` | 384 | Kare PNG; 32'nin katı |
+| `series_mode` | `'question'` | `'question'`: soruya göre seçilen seriler. `'five'`: her soruda beş sekansın tamamı (aşağıya bak) |
 
 Hepsi `ExperimentConfig` alanıdır (notebook'ta ayar hücresi).
+
+### Beş sekans modu (`series_mode='five'`)
+
+Her soruda, soru hangi sekansla ilgili olursa olsun aynı beş sekans verilir: kontrastsız T1, kontrastlı T1, T2, FLAIR, SWI. Hekim de karşılaştırmayı bütün sekanslara bakarak yapar; bu mod `relevant_series` alanına (yani rapordan gelen ipucuna) dayanmaz.
+
+- **Seri seçimi** (`mrvqa.imaging.series.resolve_standard`): sekans başına tek seri; düzlem önceliği eksenel, koronal, sagittal. T1'de eksiz seri (`t1w-raw-axi`) kontrastsız, `-2` (yoksa `-3`) ekli seri kontrastlı sayılır. Bu bir adlandırma kuralıdır, DICOM'dan doğrulanmış değildir.
+- **Eksik sekans:** Bir sekans iki çalışmadan birinde yoksa o sekans verilmez, başka sekansla doldurulmaz; istemde `Not available in one or both studies: ...` satırıyla belirtilir.
+- **`max_series` kullanılmaz.** Soru başına görüntü = 5 sekans × 2 çalışma × `slices_per_series`.
+- **Kesit sayısı GPU'ya göre seçilir:** `mrvqa.five_sequence_budget(gpu_gb)` öneri verir.
+
+| GPU belleği | Örnek | `slices_per_series` | Soru başına en çok görüntü | Yaklaşık görüntü jetonu (Qwen3-VL, 384 px) |
+|---|---|---|---|---|
+| < 20 GB | T4 | 2 | 20 | 3.300 |
+| 20–39 GB | L4 | 3 | 30 | 5.000 |
+| ≥ 39 GB | A100 | 5 | 50 | 8.300 |
+
+Jeton sayıları Qwen3-VL içindir; başka modelde görüntü başına jeton farklıdır, kesit sayısını kendi modelinin bağlam uzunluğuna göre seç ve sonuç raporunda yaz. Hacim alan (3B) modeller bu ayardan etkilenmez; onlar için beş sekansı `export_study` ile çıkar.
+
+Koşu adında modu belirt (ör. `zeroshot_five_valmini`); `run.json`'da `series_mode` alanı yalnızca `'five'` iken yazılır, eski koşuların kaydı değişmez. İki modun sonuçları ayrı satırlarda raporlanır, birbirine karıştırılmaz.
+
+### Eksik sekans ve gereken sekans (beş sekans modunun ekleri)
+
+Üçü de isteğe bağlıdır ve yalnızca `series_mode='five'` ile çalışır.
+
+| Ne | Nasıl açılır | Ne yapar |
+|---|---|---|
+| Gereken sekansı söyleme | `ExperimentConfig(key_sequences=True)` | İstem modelden etiketin ardından `Key sequences: FLAIR, post-contrast T1` gibi bir satır ister. Eğitim hedefine bu satır kayıttaki `sequence_focus` alanından yazılır; gereken sekans verilmemişse `(not available)` eklenir. Etiket ayrıştırması ve ana ölçü değişmez. |
+| Sekans düşürme (eğitim) | `mrvqa.imaging.sequence_dropout(views, p, seed, keep=key_sequences(r))` | Eğitim örneğinde `p` olasılıkla bir sekansı çıkarır; model her zaman beş sekans görmeye alışmaz. `keep` ile sorunun gerektirdiği sekans korunur (çıkarılırsa model görmeden tahmin etmeyi öğrenir). |
+| Sekans çıkarma ölçümü | `ExperimentConfig(drop_sequences=('T1c',))` | Ölçümde o sekans hiç verilmez. Tam girdiyle farkı, o sekansın hangi soru türleri için gerekli olduğunu gösterir. |
+
+`mrvqa.evaluate.sequence_breakdown` ek ölçüm verir: gereken sekans verildiğinde ve eksikken doğruluk, `sequence_focus` değerine göre doğruluk, modelin söylediği sekansların kayıtla örtüşmesi.
+
+**Sınır:** `sequence_focus` kesin doğru değildir; 20.830 kaydın yalnızca 3.116'sında sekans raporda açıkça yazıyor, kalanı kuraldan ya da soruyu yazan modelden gelir (`sequence_source`). "Gereken sekans" isabetini raporlarken `sequence_source='report'` olan kayıtları ayrıca ver. Sekans çıkarma ölçümü bu alana dayanmaz.
 
 Önbellek ayarlara göre ayrılır (ör. `slices_aligned_s5_px384/`). Varsayılanı değiştirirsen yeni kesitler çıkarılır, eskiler bozulmaz; değişikliği sonuç raporunda yaz.
 

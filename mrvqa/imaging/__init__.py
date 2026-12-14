@@ -16,12 +16,30 @@ from .cache import CacheLayout
 from .prep import MRIPreparer, View
 from .qc import align_summary, overlay_paths
 from .registration import RigidRegistrar
-from .series import PLANE_AXIS, SEQ_PREFIX, plane_of, resolve, study_id, wanted_series
+from .series import (
+    FIVE_SEQUENCES,
+    FOCUS_TO_STD,
+    PLANE_AXIS,
+    SEQ_PREFIX,
+    SEQUENCE_LABEL,
+    key_sequences,
+    normalize_sequences,
+    plane_of,
+    resolve,
+    resolve_standard,
+    sequence_dropout,
+    standard_of,
+    study_id,
+    wanted_series,
+)
 from .slicing import SliceRenderer, orient, pick_slices, window
 
 __all__ = [
+    'FIVE_SEQUENCES',
+    'FOCUS_TO_STD',
     'PLANE_AXIS',
     'SEQ_PREFIX',
+    'SEQUENCE_LABEL',
     'CacheLayout',
     'MRIPreparer',
     'RigidRegistrar',
@@ -29,11 +47,16 @@ __all__ = [
     'StudyArchive',
     'View',
     'align_summary',
+    'key_sequences',
+    'normalize_sequences',
     'orient',
     'overlay_paths',
     'pick_slices',
     'plane_of',
     'resolve',
+    'resolve_standard',
+    'sequence_dropout',
+    'standard_of',
     'study_id',
     'wanted_series',
     'window',

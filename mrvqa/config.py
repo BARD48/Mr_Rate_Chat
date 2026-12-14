@@ -19,6 +19,23 @@ from .data import SPLITS
 _NAME_RE = re.compile(r'^[a-z0-9_]+$')
 _RUN_RE = re.compile(r'^[A-Za-z0-9_.-]+$')
 _SAMPLE_SPLIT_RE = re.compile(r'^(train|val|test)_')
+SERIES_MODES = ('question', 'five')
+
+
+def five_sequence_budget(gpu_gb: float, img_size: int = 384) -> dict[str, int]:
+    """Beş sekans modunda GPU belleğine göre önerilen görüntü ayarları.
+
+    Soru başına görüntü = 5 sekans x 2 çalışma x kesit. 384 px bir görüntü Qwen3-VL'de yaklaşık 166 token tutar;
+    başka modellerde token sayısı farklıdır, `max_tokens` yalnızca kaba bir üst sınırdır.
+
+        < 20 GB (ör. T4)   : 2 kesit -> en çok 20 görüntü
+        20-39 GB (ör. L4)  : 3 kesit -> en çok 30 görüntü
+        >= 39 GB (ör. A100): 5 kesit -> en çok 50 görüntü
+    """
+    slices = 2 if gpu_gb < 20 else 3 if gpu_gb < 39 else 5
+    images = 5 * 2 * slices
+    per_image = round(166 * (img_size / 384) ** 2)
+    return dict(slices_per_series=slices, max_images=images, max_tokens=images * per_image + 1000)
 
 
 @dataclass
@@ -44,6 +61,14 @@ class ExperimentConfig:
     slices_per_series: int = 5
     img_size: int = 384
     max_series: int = 2
+    #: 'question' = soruya göre seçilen en çok `max_series` seri; 'five' = her soruda beş standart sekans
+    #: (kontrastsız T1, kontrastlı T1, T2, FLAIR, SWI; çalışmada olmayan atlanır ve istemde belirtilir).
+    series_mode: str = 'question'
+    #: Model cevabında 'Key sequences: ...' satırıyla soruyu cevaplamak için gereken sekansları da söyler
+    #: (istem ve eğitim hedefi değişir; yalnızca beş sekans modunda).
+    key_sequences: bool = False
+    #: Sekans çıkarma ölçümü: bu sekanslar girdiden çıkarılır (ör. ('T1c',)); yalnızca beş sekans modunda.
+    drop_sequences: tuple[str, ...] = ()
     #: Görüntü hazırlığında paralel iş sayısı.
     workers: int = 4
     #: Kaç tahminde bir ilerleme yazılsın.
@@ -56,6 +81,13 @@ class ExperimentConfig:
     def __post_init__(self) -> None:
         if self.split not in SPLITS:
             raise ValueError(f'split {SPLITS} içinden olmalı, verilen: {self.split!r}')
+        if self.series_mode not in SERIES_MODES:
+            raise ValueError(f'series_mode {SERIES_MODES} içinden olmalı, verilen: {self.series_mode!r}')
+        from .imaging.series import normalize_sequences
+
+        self.drop_sequences = normalize_sequences(self.drop_sequences)
+        if (self.key_sequences or self.drop_sequences) and self.series_mode != 'five':
+            raise ValueError("key_sequences ve drop_sequences yalnızca series_mode='five' ile kullanılır")
         if not set(self.label_splits) <= set(SPLITS):
             raise ValueError(f'label_splits {SPLITS} içinden olmalı, verilen: {self.label_splits!r}')
         self.label_splits = tuple(self.label_splits)
@@ -92,6 +124,9 @@ class ExperimentConfig:
             slices=self.slices_per_series,
             img_size=self.img_size,
             max_series=self.max_series,
+            **({'series_mode': self.series_mode} if self.series_mode != 'question' else {}),
+            **({'key_sequences': True} if self.key_sequences else {}),
+            **({'drop_sequences': list(self.drop_sequences)} if self.drop_sequences else {}),
             **extra,
         )
 

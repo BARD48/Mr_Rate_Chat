@@ -6,6 +6,9 @@ Ortak koddaki (`mrvqa`) ve repo düzenindeki önemli değişiklikler. Biçim: [K
 
 ### Eklendi
 
+- **Beş sekans modu** (`ExperimentConfig(series_mode='five')`): her soruda kontrastsız T1, kontrastlı T1, T2, FLAIR ve SWI birlikte verilir; eksik sekans istemde belirtilir. `mrvqa.five_sequence_budget(gpu_gb)` GPU belleğine göre kesit sayısı önerir (T4 2, L4 3, A100 5). Varsayılan `'question'` olduğu için eski koşular, istemler ve `run.json` değişmedi. Ayrıntı: `docs/DENEY_PROTOKOLU.md`, 3. bölüm.
+- Beş sekans modunun ekleri: `key_sequences=True` (model cevabında gereken sekansları `Key sequences:` satırıyla söyler), `imaging.sequence_dropout` (eğitimde sekans düşürme), `drop_sequences=(...)` (sekans çıkarma ölçümü) ve `evaluate.sequence_breakdown` (gereken sekans varken / eksikken doğruluk). Hepsi varsayılan olarak kapalı.
+- Qwen pilot notebook'u varsayılan olarak beş sekans modunda çalışır (`SERIES_MODE`); koşu adına `_five<kesit>` eklenir.
 - `scripts/pilot_eval_to_metrics.py`: eski pilot notebook'un değerlendirme dosyasını ortak kurala göre `metrics.json`'a çevirir.
 - `models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json`: Qwen3-VL-8B sıfır atış, test_pilot_50 (mikro 0,657 / makro 0,654; taban 0,561 / 0,524).
 - `models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json`: Qwen3-VL-8B + LoRA (train_pilot_150, 2 epoch), test_pilot_50 (mikro 0,727 / makro 0,689; sıfır atışa göre eşleştirilmiş McNemar p = 0,029).

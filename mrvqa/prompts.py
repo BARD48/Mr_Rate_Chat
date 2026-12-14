@@ -20,12 +20,19 @@ from typing import Any
 
 from ._compat import deprecated
 from .data import Record
+from .imaging.series import FIVE_SEQUENCES, SEQUENCE_LABEL, key_sequences
 
 SYSTEM = (
     "You are a neuroradiologist comparing a patient's prior and current brain or spine MRI studies. "
     "Axial and coronal images follow the radiological convention: the patient's right is on the image left. "
     "Answer from the images. Begin with 'Label: <label>' using one of the allowed labels, "
     'then give one or two sentences of explanation.'
+)
+#: `key_sequences=True` iken sistem istemine eklenir.
+KEY_SEQUENCE_INSTRUCTION = (
+    " After the label line, add a line 'Key sequences: <names>' naming the sequence or sequences needed to answer "
+    'this question, chosen from: pre-contrast T1, post-contrast T1, T2, FLAIR, SWI. '
+    "Write '(not available)' after a needed sequence that was not provided."
 )
 #: Hizalı kesitlerde önceki çalışma başlığına eklenen not.
 ALIGNED_NOTE = ', rigidly aligned to the current study (same planes)'
@@ -47,6 +54,14 @@ class PromptBuilder:
 
     labels: Mapping[str, Sequence[str]]
     system: str = SYSTEM
+    #: Cevapta gereken sekanslar da istenir (beş sekans modu için).
+    key_sequences: bool = False
+
+    def key_line(self, record: Record, views: Sequence[View]) -> str:
+        """Eğitim hedefindeki 'Key sequences: ...' satırı; kayıtta sekans bilgisi yoksa boş."""
+        shown = {v[0] for v in views}
+        names = [SEQUENCE_LABEL[s] + ('' if s in shown else ' (not available)') for s in key_sequences(record)]
+        return f'Key sequences: {", ".join(names)}\n' if names else ''
 
     def question(self, record: Record) -> str:
         """Soru ve o soru türünün izinli etiketleri."""
@@ -71,6 +86,7 @@ class PromptBuilder:
         images: list[str] = []
         for s, pr, cu, aligned in views:
             note = ALIGNED_NOTE if aligned else ''
+            s = SEQUENCE_LABEL.get(s, s)  # beş sekans modunda okunur ad
             content.append(
                 {
                     'type': 'text',
@@ -82,16 +98,33 @@ class PromptBuilder:
             content.append({'type': 'text', 'text': f'Current study, series {s}:'})
             content += [image_item(p) for p in cu]
             images += cu
+        shown = {v[0] for v in views}
+        if shown & set(FIVE_SEQUENCES):  # beş sekans modu: eksik sekansları açıkça söyle
+            missing = [SEQUENCE_LABEL[s] for s in FIVE_SEQUENCES if s not in shown]
+            if missing:
+                content.append({'type': 'text', 'text': f'Not available in one or both studies: {", ".join(missing)}.'})
         content.append({'type': 'text', 'text': self.question(record)})
         msgs: Messages = [
-            {'role': 'system', 'content': [{'type': 'text', 'text': self.system}]},
+            {
+                'role': 'system',
+                'content': [
+                    {'type': 'text', 'text': self.system + (KEY_SEQUENCE_INSTRUCTION if self.key_sequences else '')}
+                ],
+            },
             {'role': 'user', 'content': content},
         ]
         if with_answer:
             msgs.append(
                 {
                     'role': 'assistant',
-                    'content': [{'type': 'text', 'text': f'Label: {record["answer_label"]}\n{record["answer"]}'}],
+                    'content': [
+                        {
+                            'type': 'text',
+                            'text': f'Label: {record["answer_label"]}\n'
+                            + (self.key_line(record, views) if self.key_sequences else '')
+                            + str(record['answer']),
+                        }
+                    ],
                 }
             )
         return msgs, images
@@ -134,6 +167,32 @@ class PromptBuilder:
         allowed = sorted(self.labels.get(qtype, []), key=len, reverse=True)
         hits = [lab for lab in allowed if re.search(rf'\b{re.escape(lab.lower())}\b', low)]
         return hits[0] if hits else None
+
+
+def parse_sequences(text: str | None) -> dict[str, bool] | None:
+    """Model cevabındaki 'Key sequences: ...' satırı: {standart sekans: verildi mi}; satır yoksa None.
+
+    'verildi mi' yanlışsa model o sekansı '(not available)' diye işaretlemiştir.
+    """
+    m = re.search(r'Key sequences?:\s*(.+)', text or '', flags=re.IGNORECASE)
+    if not m:
+        return None
+    out: dict[str, bool] = {}
+    for item in m.group(1).lower().split(','):
+        name = item.split('(')[0]
+        if 'flair' in name:
+            std = 'std-flair'
+        elif 'swi' in name or 'susceptib' in name:
+            std = 'std-swi'
+        elif 't2' in name:
+            std = 'std-t2'
+        elif 't1' in name:
+            contrast = 't1c' in name or ('post' in name) or ('contrast' in name and 'pre' not in name)
+            std = 'std-t1c' if contrast else 'std-t1pre'
+        else:
+            continue
+        out[std] = 'not available' not in item
+    return out
 
 
 # ---------------------------------------------------------------------------- eski adlar (uyumluluk)
