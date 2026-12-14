@@ -238,7 +238,7 @@ def test_lingshu_notebook_with_tiny_qwen25(notebook_env, fake_colab):
     def patch(i, cell, src, ns):
         src = src.replace("MODEL_ID = 'lingshu-medical-mllm/Lingshu-7B'", f"MODEL_ID = '{TINY_QWEN25}'")
         src = src.replace('gpu_gb = torch.cuda.get_device_properties(0).total_memory / 1e9', 'gpu_gb = 0.0')
-        src = src.replace('USE_4BIT = gpu_gb < 39', 'USE_4BIT = False')
+        src = src.replace('USE_4BIT = True', 'USE_4BIT = False')
         src = src.replace('torch.cuda.is_bf16_supported()', 'False')
         src = src.replace('fp16=not bf16_ok', 'fp16=False').replace(
             'dataloader_num_workers=2', 'dataloader_num_workers=0'

@@ -6,9 +6,9 @@
 | **Yol** | 1. yol: 2B kesit, doğrudan soru-cevap, ince ayar |
 | **Kaynak** | https://huggingface.co/lingshu-medical-mllm/Lingshu-7B · arXiv:2506.07044 |
 | **Erişim** | Açık (MIT); Hugging Face anahtarı gerekmez. Ağırlıklar 16,6 GB |
-| **GPU** | L4 (24 GB): 4-bit. A100 (40 GB): bf16. T4 (16 GB): sıfır atış için yeter, LoRA eğitimi sığmayabilir |
+| **GPU** | Sıfır atış: L4 yeter (tepe bellek ~7 GB). LoRA eğitimi: A100 (40 GB); L4'e sığmadı. Model her ikisinde de 4-bit yüklenir |
 | **Notebook** | [`lora_colab.ipynb`](lora_colab.ipynb) |
-| **Durum (14.12.2026)** | Notebook hazır. **Colab'da gerçek modelle henüz çalıştırılmadı**; sonuç yok |
+| **Durum (15.12.2026)** | Sıfır atış ölçüldü: mikro 0,585 / makro 0,579 (`test_pilot_50`). **LoRA eğitimi henüz yapılmadı**: L4'te belleğe sığmadı, A100 ile denenecek |
 
 ## Neden bu model
 
@@ -31,12 +31,12 @@ Karşılaştırmanın adil olması için notebook, Qwen3-VL pilotunun **aynı ç
 
 ## Çalıştırma
 
-1. Colab'da GPU seç: L4 ya da A100.
+1. Colab'da GPU seç: **A100**. (Yalnızca sıfır atış ölçümü için L4 yeter.)
 2. [`lora_colab.ipynb`](lora_colab.ipynb) dosyasını baştan sona çalıştır. Sırayla: kesit hazırlığı, sıfır atış ölçümü, LoRA eğitimi, eğitim sonrası ölçüm.
 3. Colab koparsa baştan **Run all**: kesitler, tahminler ve eğitim kaldığı yerden devam eder.
 4. İki `metrics.json` dosyasını `results/<sahip>_<koşu>/` altına ekle, `python scripts/update_leaderboard.py` çalıştır, PR aç.
 
-Qwen3-VL pilotu aynı boyuttaki modelle L4'te yaklaşık 3 saat eğitim ve 45 dakika ölçüm sürdü; Lingshu için süre ölçülmedi.
+Ölçülen süreler (L4): kesit hazırlığı 46 dakika (707 çift-seri), model yükleme 1,5 dakika, sıfır atış ölçümü 13 dakika (289 soru). Eğitim süresi henüz ölçülmedi; Qwen3-VL pilotunda L4'te yaklaşık 3 saatti.
 
 ## Sınananlar ve sınanmayanlar
 
@@ -47,10 +47,14 @@ Qwen3-VL pilotu aynı boyuttaki modelle L4'te yaklaşık 3 saat eğitim ve 45 da
 - Notebook'un model ve LoRA hücreleri, Lingshu'nun mimarisindeki küçük rastgele bir modelle CPU'da uçtan uca çalışıyor: sıfır atış, eğitim, adaptör kaydı, eğitim sonrası ölçüm (`tests/test_notebooks.py`, `MRVQA_TINY_MODELS=1`).
 - LoRA yalnızca dil modelinin katmanlarına ekleniyor; görü kodlayıcısı dokunulmadan kalıyor (bu mimaride görü tarafında aynı adlı katmanlar var, notebook bunu denetliyor).
 
-**Colab'da ilk çalıştırmada doğrulanacak:**
-- Gerçek ağırlıkların 4-bit yüklenmesi ve L4'te bellek kullanımı.
-- Eğitim ve ölçüm süresi.
-- Modelin cevabı `Label: <etiket>` ile başlatıp başlatmadığı (ayrıştırılamayan cevap oranı).
+**Gerçek koşu (14-15.12.2026, Colab L4, 4-bit):**
+- Kesitler: eğitimde 527 çift-serinin 495'i, testte 180'in 179'u hizalandı; hata yok. 694 eğitim sorusunun 688'i için örnek kuruldu (6 sorunun serisi yok), örnek başına ortalama 16 kesit.
+- Sıfır atış: 289 sorunun hepsi cevaplandı ve etikete çevrildi (eksik tahmin 0). Model cevabı çoğunlukla `Label:` yazmadan kısaca veriyor ("Stable.", "Increased."); ortak ayrıştırıcı bunları etikete çeviriyor.
+- **LoRA eğitimi L4'e sığmadı.** İlk adımda bellek yetmedi: 18,2 GB kullanılırken 2,4 GB daha istendi (GPU 22 GB). Lingshu'da bir kesit ~211 jeton tutuyor, bir eğitim örneği ~4.200 jeton.
+
+**Henüz doğrulanmadı:**
+- LoRA eğitiminin A100'de belleğe sığması ve süresi.
+- Eğitim sonrası sonuç.
 
 ## Bilinen sınırlar
 
@@ -60,6 +64,30 @@ Qwen3-VL pilotu aynı boyuttaki modelle L4'te yaklaşık 3 saat eğitim ve 45 da
 - **Örneklem küçük.** 289 soruda ±5 puanlık farklar tek başına yorumlanmamalı; iki modelin farkı için aynı sorularda eşleştirilmiş McNemar testi yapılmalı.
 
 ## Sonuçlar
+
+**Sıfır atış (15.12.2026, `test_pilot_50`, 289 soru; `metrics.json` Drive'da, repoya henüz eklenmedi):**
+
+| | Mikro | Makro |
+|---|---:|---:|
+| Lingshu-7B, sıfır atış | 0,585 | 0,579 |
+| Qwen3-VL-8B, sıfır atış (pilot) | 0,657 | 0,654 |
+| En sık etiket tabanı | 0,561 | 0,524 |
+
+Lingshu eğitimsizken tabanın biraz üstünde, genel amaçlı Qwen3-VL'in yaklaşık 7 puan altında. 289 soruda birkaç puanlık farklar tek başına anlamlı sayılmamalı; iki modelin farkı için eşleştirilmiş test yapılmadı.
+
+| Soru türü | n | Lingshu | Taban |
+|---|---:|---:|---:|
+| lesion_location | 54 | 0,407 | 0,463 |
+| stability | 52 | 0,923 | 1,000 |
+| new_finding | 49 | 0,551 | 0,510 |
+| interval_change | 39 | 0,513 | 0,282 |
+| overall_summary | 29 | 0,552 | 0,517 |
+| enhancement_pattern | 17 | 0,294 | 0,471 |
+| complication | 15 | 0,933 | 0,867 |
+| measurement_change | 12 | 0,667 | 0,500 |
+| resolution | 10 | 0,400 | 0,400 |
+| surgical_status | 8 | 0,125 | 0,000 |
+| treatment_response | 4 | 1,000 | 0,750 |
 
 Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloya bir satır ekle (kurallar: [docs/DENEY_PROTOKOLU.md](../../docs/DENEY_PROTOKOLU.md)).
 
