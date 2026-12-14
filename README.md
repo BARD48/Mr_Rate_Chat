@@ -128,6 +128,7 @@ Ayrıntı: [docs/DENEY_PROTOKOLU.md](docs/DENEY_PROTOKOLU.md) · Sonuçlar: [res
 | NeuroVFM-LLM | [`models/neurovfm_llm`](models/neurovfm_llm) | 2 | Murat |
 | AutoRG-Brain | [`models/autorg_brain`](models/autorg_brain) | 2 | Muhammed |
 | BrainDiff | [`models/braindiff`](models/braindiff) | 2 | Yusuf Demiray |
+| Lingshu-7B + LoRA | [`models/lingshu`](models/lingshu) | 1 | Yusuf Demiray |
 | M3D-LaMed · PIRTA · Brainfound · BTReport | `models/…` | 1 · 2 · 2 · 3 | boşta |
 
 Güncel dağıtım ve durum: [docs/MODEL_PLANI.md](docs/MODEL_PLANI.md).

@@ -27,6 +27,7 @@ NOTEBOOKS = sorted(
 STARTERS = sorted(glob.glob(os.path.join(ROOT, 'models', '*', 'starter.ipynb')))
 PREP_NB = os.path.join(ROOT, 'notebooks', '00_ortak_hazirlik.ipynb')
 PILOT_NB = os.path.join(ROOT, 'models', 'qwen3vl_lora', 'pilot_colab.ipynb')
+LINGSHU_NB = os.path.join(ROOT, 'models', 'lingshu', 'lora_colab.ipynb')
 DEPRECATED = re.compile(
     r'\bMRIPrep\b|\bchat_messages\b|\btext_only_prompt\b|\bquestion_text\b|\bparse_label\b|mrvqa\.mri\b|\bprep\.PAIR\b|\bprep\.SL\b'
 )
@@ -75,7 +76,7 @@ def test_notebook_uses_current_api(path):
     assert sum('parameters' in tags(c) for c in nb.cells) == 1
 
 
-@pytest.mark.parametrize('path', [*STARTERS, PILOT_NB], ids=rel)
+@pytest.mark.parametrize('path', [*STARTERS, PILOT_NB, LINGSHU_NB], ids=rel)
 def test_model_cell_registers_configured_model(path):
     nb = nbformat.read(path, as_version=4)
     model_cells = [c for c in nb.cells if 'model' in tags(c)]
@@ -173,6 +174,7 @@ def test_shared_prep_notebook_runs(notebook_env, capsys):
 tiny = pytest.mark.skipif(os.environ.get('MRVQA_TINY_MODELS') != '1', reason='MRVQA_TINY_MODELS=1 değil')
 TINY_GEMMA = 'trl-internal-testing/tiny-Gemma3ForConditionalGeneration'
 TINY_QWEN = 'trl-internal-testing/tiny-Qwen3VLForConditionalGeneration'
+TINY_QWEN25 = 'trl-internal-testing/tiny-Qwen2_5_VLForConditionalGeneration'  # Lingshu'nun mimarisi
 
 
 @pytest.fixture
@@ -225,6 +227,28 @@ def test_qwen_pilot_with_tiny_qwen(notebook_env, fake_colab):
 
     ns = _run_notebook(PILOT_NB, notebook_env.repo_dir, replace_model=False, patch=patch)
     assert ns['zero_shot']['result']['n'] > 0 and ns['tuned']['result']['n'] > 0
+    assert ns['tuned']['config']['adapter'].endswith('adapter')
+    assert os.path.exists(os.path.join(ns['ADAPTER_DIR'], 'adapter_model.safetensors'))
+
+
+@tiny
+def test_lingshu_notebook_with_tiny_qwen25(notebook_env, fake_colab):
+    """Lingshu notebook'unun model ve LoRA hücreleri küçük Qwen2.5-VL ile CPU'da (yalnız CPU'ya özgü ayarlar değişir)."""
+
+    def patch(i, cell, src, ns):
+        src = src.replace("MODEL_ID = 'lingshu-medical-mllm/Lingshu-7B'", f"MODEL_ID = '{TINY_QWEN25}'")
+        src = src.replace('gpu_gb = torch.cuda.get_device_properties(0).total_memory / 1e9', 'gpu_gb = 0.0')
+        src = src.replace('USE_4BIT = gpu_gb < 39', 'USE_4BIT = False')
+        src = src.replace('torch.cuda.is_bf16_supported()', 'False')
+        src = src.replace('fp16=not bf16_ok', 'fp16=False').replace(
+            'dataloader_num_workers=2', 'dataloader_num_workers=0'
+        )
+        src = src.replace('EPOCHS = 2', 'EPOCHS = 1').replace('max_new_tokens = 80', 'max_new_tokens = 4')
+        return _no_colab(src)
+
+    ns = _run_notebook(LINGSHU_NB, notebook_env.repo_dir, replace_model=False, patch=patch)
+    assert ns['zero_shot']['result']['n'] > 0 and ns['tuned']['result']['n'] > 0
+    assert ns['zero_shot']['model'] == 'lingshu' and ns['zero_shot']['config']['model_id'] == TINY_QWEN25
     assert ns['tuned']['config']['adapter'].endswith('adapter')
     assert os.path.exists(os.path.join(ns['ADAPTER_DIR'], 'adapter_model.safetensors'))
 
