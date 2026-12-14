@@ -1,0 +1,614 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[shorthands=off,turkish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,threeparttable}
+\usepackage{graphicx,float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{tcolorbox}
+
+\newtcolorbox{kavram}[1]{colback=gray!5,colframe=gray!50,fonttitle=\bfseries,title=#1,boxrule=0.5pt,arc=1mm}
+
+\title{\textbf{Boylamsal Beyin MR Görüntülerinde Görsel Soru-Cevap:\\
+Görü-Dil Modellerinin Karşılaştırılması, LoRA İnce Ayarı\\ ve Lezyon Sorularının Analizi}}
+\author{Muhammed Ekinci\\[2pt]\small Bitirme Projesi Ara Teknik Raporu}
+\date{14 Aralık 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Bu raporda, aynı hastanın farklı zamanlarda çekilmiş iki beyin MR incelemesini görüp
+bu iki inceleme arasındaki değişimle ilgili kapalı uçlu sorulara cevap veren bir sistem üzerinde
+yapılan deneyler anlatılmaktadır. MR-RATE veri kümesinden üretilen 20.830 soruluk bir soru-cevap
+kümesinin 50 hasta çiftinden oluşan test örnekleminde (287--289 soru) iki açık kaynak görü-dil
+modeli, MedGemma~2~E4B ve Qwen3-VL-8B, üç koşulda değerlendirilmiştir: görüntü verilmeden,
+görüntü verilerek eğitimsiz (sıfır-atış) ve düşük ranklı uyarlama (LoRA) ile ince ayar yapılarak.
+Her zaman en sık cevabı veren basit bir tahminci \%60,2 doğruluk elde ederken, eğitimsiz modeller
+\%61--64 aralığında kalmış, LoRA sonrasında MedGemma~2 \%72,1, Qwen3-VL-8B \%72,8 doğruluğa
+ulaşmıştır. LoRA kazancı her iki model için de istatistiksel olarak anlamlıdır (McNemar
+$p=0{,}002$ ve $p=0{,}007$); iki ince ayarlı model arasında ise anlamlı fark yoktur ($p=0{,}88$).
+Eğitimsiz modellerin görüntüyü kullanmadığı, en zayıf soru tipinin lezyonun tarafı (sağ/sol)
+olduğu ve modellerin sistematik bir ``sağ'' yanlılığı taşıdığı gösterilmiştir. Bu soruna yönelik
+dört görüntü ön işleme yöntemi denenmiş; nörolojik gösterime çevrilmiş kesitlerle eğitilen model
+toplam doğruluğu değiştirmeden (\%72,5) lezyon tarafı sorularındaki doğruluğu \%42'den \%64'e
+çıkarmıştır. Rapor, kullanılan kavramları alana yabancı bir okuyucu için de açıklayacak biçimde
+yazılmıştır.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%==================================================================
+\section{Giriş}
+
+Beyin MR (manyetik rezonans) görüntüleme, tümör, multipl skleroz ve inme gibi hastalıkların
+tanısında ve takibinde kullanılan temel yöntemdir. Bir hastanın tedavisi sürerken genellikle
+aylar arayla birden fazla MR çekilir ve radyolog yeni çekimi önceki çekimle karşılaştırarak
+``lezyon büyüdü mü'', ``yeni bir bulgu var mı'', ``ameliyat sonrası değişiklik stabil mi''
+gibi sorulara cevap verir. Bu karşılaştırmaya \emph{boylamsal} (zaman içindeki) değerlendirme denir.
+
+Son yıllarda hem görüntüyü hem metni anlayabilen büyük yapay zekâ modelleri (\emph{görü-dil
+modelleri}) yaygınlaşmıştır. Bu modellere bir görüntü ve bir soru verildiğinde doğal dilde cevap
+üretebilirler; bu göreve \emph{görsel soru-cevap} (Visual Question Answering, VQA) denir. Ancak
+bu modellerin büyük çoğunluğu tek bir görüntü üzerinde eğitilmiştir ve iki zaman noktasını
+karşılaştırma gerektiren tıbbi sorularda ne kadar başarılı oldukları açık değildir.
+
+Bu çalışmanın amacı şu üç soruya cevap aramaktır:
+\begin{enumerate}[label=\textbf{S\arabic*.}]
+  \item Hazır (eğitimsiz) görü-dil modelleri boylamsal beyin MR sorularında basit bir tahmincinin
+        ne kadar üstüne çıkabiliyor ve gerçekten görüntüyü kullanıyor mu?
+  \item Az sayıda örnekle yapılan hafif bir ince ayar (LoRA) başarıyı anlamlı ölçüde artırıyor mu?
+  \item Modeller en çok hangi soru tiplerinde, özellikle hangi lezyon sorularında hata yapıyor ve
+        görüntünün modele sunuluş biçimi bu hataları azaltabilir mi?
+\end{enumerate}
+
+\paragraph{Katkılar.} (i) İki güncel açık kaynak modelin aynı örneklem ve aynı istemle
+karşılaştırılması; (ii) görüntüsüz kontrol koşusuyla modelin görüntüyü kullanıp kullanmadığının
+ölçülmesi; (iii) iki çekimi üst üste oturtan hizalama adımının nicel değerlendirmesi;
+(iv) lezyon sorularında sağ/sol yanlılığının tespiti ve bunu azaltan bir ön işleme yöntemi.
+
+%==================================================================
+\section{Temel Kavramlar}
+
+Bu bölüm, raporun geri kalanını takip edebilmek için gereken kavramları alana yabancı bir okuyucu
+için kısaca açıklar.
+
+\begin{kavram}{MR sekansları}
+MR cihazı aynı beyni farklı fiziksel ayarlarla görüntüleyebilir; her ayara \emph{sekans} denir.
+\textbf{T1} anatomiyi iyi gösterir; damardan kontrast madde verilerek çekilen \textbf{kontrastlı T1}
+tümör gibi aktif lezyonları parlatır. \textbf{T2} ve \textbf{FLAIR} ödem ve beyaz cevher
+lezyonlarını parlak gösterir (FLAIR'de beyin sıvısı karartılır). \textbf{SWI} kanama ve
+kalsifikasyona duyarlıdır. Bir MR incelemesi bu sekanslardan birkaçını içeren üç boyutlu
+(3B) hacimlerden oluşur; bir hacmin tek bir düzlemsel dilimine \emph{kesit} denir.
+\end{kavram}
+
+\begin{kavram}{Lezyon}
+Beyin dokusundaki normal dışı her bölge (tümör, ödem, plak, kanama odağı, ameliyat boşluğu vb.).
+Bu çalışmada ``lezyon tespiti'' ile ayrı bir segmentasyon modeli değil, soru-cevap kümesindeki
+lezyonla ilgili soruların (lezyonun tarafı, yeni lezyon var mı, lezyon değişti mi) doğru
+cevaplanması kastedilmektedir.
+\end{kavram}
+
+\begin{kavram}{Görü-dil modeli (VLM) ve sıfır-atış}
+Görüntüyü bir görüntü kodlayıcıyla sayısal temsile çeviren ve bunu bir dil modeline girdi olarak
+veren modellerdir. Modelin göreve özel hiç eğitilmeden, yalnızca talimatla kullanılmasına
+\emph{sıfır-atış} (zero-shot) değerlendirme denir.
+\end{kavram}
+
+\begin{kavram}{İnce ayar ve LoRA}
+\emph{İnce ayar}, önceden eğitilmiş bir modelin göreve özel verilerle bir süre daha eğitilmesidir.
+Milyarlarca parametrenin hepsini güncellemek pahalı olduğundan \emph{LoRA} (Low-Rank Adaptation)
+yöntemi \cite{hu2021lora} modelin ağırlıklarını dondurur ve yalnızca bazı katmanlara eklenen
+küçük, düşük ranklı matrisleri eğitir. Böylece tek bir GPU'da, birkaç saatte uyarlama yapılabilir.
+Eğitim sırasında izlenen \emph{kayıp} (loss), modelin eğitim örneklerinde doğru cevaba ne kadar
+uzak olduğunu ölçer; düşük olması iyidir ama test başarısını doğrudan göstermez.
+\end{kavram}
+
+\begin{kavram}{Hizalama (registration) ve NCC}
+İki çekimde hasta başını farklı konumda tutabilir. Karşılaştırma yapılabilmesi için önceki çekim
+yeni çekimin üzerine oturtulur; buna \emph{hizalama} denir. \emph{Rijit} hizalamada görüntü yalnızca
+kaydırılır ve döndürülür, şekli bozulmaz; \emph{afin} hizalama ölçekleme ve eğmeye de izin verir.
+Hizalamanın kalitesi \emph{normalize çapraz korelasyon} (NCC) ile ölçülür: iki görüntünün
+yoğunluk desenlerinin ne kadar örtüştüğünü $-1$ ile $1$ arasında veren bir benzerlik skorudur;
+1 tam örtüşme demektir.
+\end{kavram}
+
+\begin{kavram}{Radyolojik ve nörolojik gösterim}
+Radyolojide kesitler, hastaya ayak ucundan bakılıyormuş gibi gösterilir: hastanın \emph{sağı}
+görüntünün \emph{solunda} durur (radyolojik gösterim). Nörolojik gösterimde ise hastanın sağı
+görüntünün sağındadır. Doğal fotoğraflarla eğitilmiş modeller için radyolojik gösterim sezgiye
+aykırıdır ve sağ/sol karışıklığına yol açabilir.
+\end{kavram}
+
+\begin{kavram}{Çoğunluk tabanı ve McNemar testi}
+\emph{Çoğunluk tabanı}, görüntüye ve soruya bakmadan her soru tipi için o tipte en sık görülen
+cevabı veren tahmincidir; bir modelin ``bir şey öğrenmiş'' sayılması için bunu geçmesi gerekir.
+\emph{McNemar testi} \cite{mcnemar1947}, iki modeli \emph{aynı sorular} üzerinde karşılaştırırken
+yalnızca birinin doğru bildiği sorulara bakar: $b$ = yalnızca A doğru, $c$ = yalnızca B doğru.
+$b$ ve $c$ birbirine yakınsa fark tesadüf olabilir. Kesin (binom) sürümde
+\begin{equation}
+p = \min\!\Big(1,\; 2\sum_{k=0}^{\min(b,c)} \binom{b+c}{k}\, 0{,}5^{\,b+c}\Big)
+\end{equation}
+olarak hesaplanır; $p<0{,}05$ farkın anlamlı olduğunu gösterir.
+\end{kavram}
+
+%==================================================================
+\section{İlgili Çalışmalar}
+
+\textbf{MR-RATE} \cite{mrrate}, beyin MR incelemelerini radyoloji raporlarıyla eşleştiren büyük
+bir veri kümesidir; bu çalışmanın tüm görüntü ve rapor verisi buradan gelmektedir.
+\textbf{BrainTRACE} \cite{braintrace}, aynı kaynaktan türetilmiş 7.273 soruluk boylamsal bir
+değerlendirme kümesidir; makalede test edilen en iyi model (GPT-5) kapalı uçlu sorularda yaklaşık
+\%42 doğruluk alırken, görüntüye bakmadan her şablonda en sık cevabı veren tahminci \%43,8'e
+ulaşmaktadır. Aynı çalışmada lezyon yeri sorularında MedGemma-4B \%20,2, en iyi açık model
+(InternVL3-8B) \%48,2 almıştır. \textbf{BrainDiff} \cite{braindiff}, aynı çiftlerden değişim raporu
+üretmeyi hedefler. \textbf{AutoRG-Brain} \cite{autorg}, anormal bölgeleri önce segmente edip ardından
+bölge bölge rapor üreten bir sistemdir; segmentasyon maskesi lezyonun tarafını ve boyutunu
+doğrudan verdiği için lezyon sorularında yararlı olması beklenmektedir.
+
+Bu çalışmada kullanılan modeller \textbf{MedGemma~2~E4B} \cite{medgemma2} (Google, Gemma~4
+tabanlı tıbbi model; yaklaşık 4,5 milyar etkin parametre) ve \textbf{Qwen3-VL-8B-Instruct}
+\cite{qwen3vl} (yaklaşık 8 milyar parametreli genel amaçlı görü-dil modeli) modelleridir.
+
+%==================================================================
+\section{Veri}
+
+\subsection{Kaynak ve soru-cevap kümesi}
+MR-RATE'in boylamsal alt kümesi 8.374 hasta, 23.176 inceleme ve 14.650 ardışık rapor çifti
+içermektedir. Ekip tarafından bu çiftlerin radyoloji raporlarından büyük dil modelleri yardımıyla
+kapalı uçlu sorular üretilmiş ve ikinci bir modelle ``soru rapora dayanıyor mu'' denetimi
+yapılmıştır. Kolay soruların elenmesiyle oluşan ``zor küme'' 20.830 soru, 5.612 inceleme çifti,
+4.121 hasta, 12 soru tipi ve 30 kapalı cevap etiketinden oluşur. Bölümler hasta bazlıdır (aynı
+hasta iki bölümde yer almaz): eğitim 15.413, doğrulama 2.042, test 3.375 soru.
+
+\subsection{Deney örneklemi}
+Tam test kümesinin bütün görüntüleri işlemek hesaplama açısından mümkün olmadığından sabit bir
+tohumla (20261208) örneklem çekilmiştir:
+\begin{itemize}[nosep]
+  \item \textbf{Test:} 50 hasta çifti, 289 soru (görüntülü koşularda kesiti eksik 2 soru
+        düşüldüğünden 287).
+  \item \textbf{Eğitim (LoRA):} 150 hasta çifti, 448 soru.
+\end{itemize}
+
+Tablo~\ref{tab:tipler} test örneklemindeki başlıca soru tiplerini göstermektedir.
+
+\begin{table}[H]
+\centering\small
+\caption{Test örneklemindeki başlıca soru tipleri ve örnekleri.}
+\label{tab:tipler}
+\begin{tabular}{@{}llp{5.8cm}@{}}
+\toprule
+Soru tipi & $n$ & Örnek soru ve cevap seçenekleri\\
+\midrule
+Stabilite (\texttt{stability}) & 60 & Bulgular önceki incelemeye göre stabil mi? (evet/hayır)\\
+Lezyon tarafı (\texttt{lesion\_location}) & 50 & Baskın lezyon hangi tarafta? (sol/sağ/bilateral)\\
+Yeni bulgu (\texttt{new\_finding}) & 50 & Yeni bir lezyon ortaya çıkmış mı?\\
+Aralık değişimi (\texttt{interval\_change}) & 42 & Lezyon küçüldü, büyüdü, değişmedi?\\
+Genel özet (\texttt{overall\_summary}) & 25 & Genel seyir: iyileşme, kötüleşme, stabil\\
+Cerrahi durum (\texttt{surgical\_status}) & 16 & Ameliyat sonrası değişiklik var mı?\\
+Diğer (4 tip) & 46 & Rezolüsyon 13, kontrastlanma 12, ölçüm 11, komplikasyon 10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sınırlılık}
+Cevap etiketleri görüntüden değil radyoloji raporlarından türetilmiştir ve radyolog kontrolünden
+geçmemiştir. Raporda geçmeyen bir bulgu, görüntüde olsa bile etikete yansımamış olabilir.
+
+%==================================================================
+\section{Yöntem}
+
+\subsection{Görüntü işleme hattı}
+Şekil~\ref{fig:hat} her soru için uygulanan adımları özetlemektedir.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm,
+  b/.style={draw,rounded corners,fill=blue!6,align=center,font=\small,minimum height=11mm,text width=24mm},
+  a/.style={-{Stealth[length=2mm]},thick}]
+\node[b] (n1) {İki MR incelemesi\\(önceki, güncel)};
+\node[b,right=of n1] (n2) {Seri eşleme\\(aynı sekans)};
+\node[b,right=of n2] (n3) {Rijit hizalama\\(2\,mm kopyada)};
+\node[b,right=of n3] (n4) {5+5 kesit\\384$\times$384};
+\node[b,below=8mm of n4] (n5) {Soru + kesitler\\$\rightarrow$ model};
+\node[b,left=of n5] (n6) {Cevap $\rightarrow$\\30 etiketten biri};
+\node[b,left=of n6] (n7) {Doğruluk,\\McNemar};
+\node[b,left=of n7] (n8) {Hata analizi\\(tip, NCC, boyut)};
+\draw[a](n1)--(n2);\draw[a](n2)--(n3);\draw[a](n3)--(n4);\draw[a](n4)--(n5);
+\draw[a](n5)--(n6);\draw[a](n6)--(n7);\draw[a](n7)--(n8);
+\end{tikzpicture}
+\caption{Bir sorunun işlenme adımları.}
+\label{fig:hat}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Seri eşleme:} Sorunun ilgilendiği sekans (ör. FLAIR aksiyel) her iki incelemede bulunur.
+  \item \textbf{Hizalama:} Önceki çekim güncel çekime rijit olarak hizalanır. Hız için hizalama
+        parametreleri 2\,mm çözünürlüğe indirgenmiş kopyalarda hesaplanır, kesitler ise orijinal
+        çözünürlükten alınır. Böylece iki çekimde aynı anatomik konumdan kesit çıkar.
+  \item \textbf{Kesit seçimi:} Her çekimden 5 kesit alınır ve 384$\times$384 piksele ölçeklenir.
+  \item \textbf{İstem:} Modele 10 kesit, soru, cevap seçenekleri ve görüntülerin radyolojik
+        gösterimde olduğu bilgisi verilir; modelden yalnızca bir etiket seçmesi istenir.
+\end{enumerate}
+
+\subsection{Değerlendirilen koşullar}
+\begin{itemize}[nosep]
+  \item \textbf{Görüntüsüz kontrol:} Yalnızca soru verilir. Görüntülü koşu bunu geçemiyorsa model
+        görüntüyü kullanmıyor demektir.
+  \item \textbf{Görüntülü sıfır-atış:} Kesitler ve soru, eğitimsiz modele verilir.
+  \item \textbf{LoRA:} 448 eğitim sorusuyla ince ayar sonrası görüntülü değerlendirme.
+\end{itemize}
+
+\subsection{Uygulama ayrıntıları}
+Ön denemeler dizüstü bilgisayarda (RTX 5070 Ti, 12\,GB) llama.cpp ile 8 bit nicemlenmiş (Q8\_0)
+modellerle, tam deneyler Google Colab'da (L4 ve T4 GPU) Hugging Face \texttt{transformers}
+kütüphanesiyle yapılmıştır. LoRA ayarları Tablo~\ref{tab:lora}'da verilmiştir.
+MedGemma~2'nin görüntü başına varsayılan 1.120 token bütçesi 10 kesitte belleği aştığından,
+Qwen'in görüntü başına yaklaşık 144 tokenına denk olacak şekilde 140'a düşürülmüştür.
+MedGemma~2 talimat verilmese de ``düşünme'' metni ürettiğinden cevap ``Label:'' ön ekiyle
+başlatılmıştır.
+
+\begin{table}[H]
+\centering\small
+\caption{LoRA ince ayar ayarları.}
+\label{tab:lora}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parametre & Değer\\
+\midrule
+Eğitim verisi & 150 hasta çifti, 448 soru\\
+Epok / optimizer adımı & 2 / 110\\
+LoRA rankı $r$, ölçek $\alpha$ & 16, 32\\
+Öğrenme oranı & $1\times10^{-4}$\\
+Donanım & Colab L4 (ana koşu), T4 (ön işleme deneyi)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==================================================================
+\section{Deney 1: Modellerin Karşılaştırılması}
+
+Tablo~\ref{tab:ana} ve Şekil~\ref{fig:ana} ana sonuçları göstermektedir.
+
+\begin{table}[H]
+\centering\small
+\caption{Test örnekleminde doğruluk (287--289 soru). Kalın: en iyi.}
+\label{tab:ana}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & Görüntüsüz & Görüntülü sıfır-atış & LoRA (görüntülü)\\
+\midrule
+Çoğunluk tabanı & \multicolumn{3}{c}{\%60,2}\\
+MedGemma 2 E4B & \%61,2 & \%61,3 & \%72,1\\
+Qwen3-VL-8B & \%64,0 & \%64,1 & \textbf{\%72,8}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar=3pt, bar width=16pt, width=12cm, height=6.2cm,
+  ymin=50, ymax=80, ylabel={Doğruluk (\%)},
+  symbolic x coords={Görüntüsüz,Sıfır-atış,LoRA}, xtick=data,
+  enlarge x limits=0.25, legend style={at={(0.02,0.98)},anchor=north west,font=\small},
+  nodes near coords, every node near coord/.append style={font=\scriptsize},
+  /pgf/number format/use comma, /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill,
+  extra y ticks={60.2}, extra y tick labels={}, extra y tick style={grid=major,major grid style={dashed,red!70}}]
+\addplot[fill=teal!60] coordinates {(Görüntüsüz,61.2) (Sıfır-atış,61.3) (LoRA,72.1)};
+\addplot[fill=orange!70] coordinates {(Görüntüsüz,64.0) (Sıfır-atış,64.1) (LoRA,72.8)};
+\legend{MedGemma 2 E4B, Qwen3-VL-8B}
+\end{axis}
+\end{tikzpicture}
+\caption{Ana sonuçlar. Kesikli kırmızı çizgi çoğunluk tabanını (\%60,2) gösterir.}
+\label{fig:ana}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Eşleştirilmiş karşılaştırmalar (kesin McNemar, 287 soru).}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+A & B & $b$ (yalnız A) & $c$ (yalnız B) & $p$\\
+\midrule
+MedGemma 2, görüntülü & MedGemma 2, görüntüsüz & 29 & 28 & 1,000\\
+Qwen3-VL-8B, görüntülü & Qwen3-VL-8B, görüntüsüz & 18 & 17 & 1,000\\
+MedGemma 2 + LoRA & MedGemma 2, görüntülü & 64 & 33 & 0,002\\
+Qwen3-VL-8B + LoRA & Qwen3-VL-8B, görüntülü & 53 & 28 & 0,007\\
+MedGemma 2, görüntülü & Qwen3-VL-8B, görüntülü & 37 & 45 & 0,440\\
+MedGemma 2 + LoRA & Qwen3-VL-8B + LoRA & 22 & 24 & 0,883\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Bulgular.}
+\begin{itemize}
+  \item \textbf{Eğitimsiz modeller tabana çok yakındır} ve görüntü vermek sonucu değiştirmez:
+        görüntülü ile görüntüsüz koşular arasında her iki modelde de $p=1{,}0$. Yani eğitimsiz
+        modeller cevabı neredeyse tamamen soru metninden çıkarmaktadır (S1).
+  \item \textbf{LoRA anlamlı kazanç sağlar:} MedGemma~2 için +10,8 puan ($p=0{,}002$),
+        Qwen3-VL-8B için +8,7 puan ($p=0{,}007$) (S2).
+  \item \textbf{İki ince ayarlı model eşdeğerdir} ($p=0{,}88$). Yaklaşık yarı etkin parametreyle
+        MedGemma~2, Qwen ile aynı başarıya ulaşmıştır.
+  \item Qwen + LoRA sonucu (\%72,8), ekibin 19 Kasım'da farklı 50 çiftlik örneklemde elde ettiği
+        pilot sonucuyla (\%72,7) tutarlıdır; bu, sonucun tekrarlanabilir olduğunu gösterir.
+  \item Eğitimsiz modeller belirsizlikte ``güvenli'' cevaba kaçmaktadır (``yeni bulgu yok'',
+        ``değişmedi''): eğitimsiz Qwen yeni bulgu sorularının \%94'üne ``hayır'' demektedir (gerçek oran
+        \%66). LoRA bu eğilimi büyük ölçüde düzeltmektedir.
+  \item En zayıf sekans kontrastlı T1'dir (70 soru): LoRA sonrasında bile \%60,0--61,4, FLAIR ve T2'de
+        ise yaklaşık \%80.
+\end{itemize}
+
+%==================================================================
+\section{Deney 2: Hizalama Kalitesi}
+
+Hizalamanın hatalara yol açıp açmadığını anlamak için iki analiz yapılmıştır.
+
+\paragraph{Tam koşuda hizalama.} Test ve eğitim örneklemindeki 602 serinin 595'i başarıyla
+hizalanmıştır. NCC'nin ortanca değeri hizalama öncesi 0,451'den hizalama sonrası 0,905'e çıkmıştır (ortalama
+0,459 $\rightarrow$ 0,864); ortanca düzeltme 6,0$^\circ$ dönme ve 23\,mm kaydırmadır.
+(Laptoptaki ilk denemede raporlanan ``32 seriden 21'i başarılı'' sonucu, hatalı bir kalite
+kontrol ölçütünden kaynaklanmıştır; NCC tabanlı kontrolle yerel 55 serinin tamamı geçmiştir.)
+
+\paragraph{Alternatif yöntemler.} Yerel olarak erişilebilen 40 seride beş hizalama varyantı
+karşılaştırılmıştır (Tablo~\ref{tab:hiz}). NCC burada güncel çekimin baş maskesi içinde, 2\,mm
+çözünürlükte ölçülmüştür.
+
+\begin{table}[H]
+\centering\small
+\caption{Hizalama varyantları (40 seri, baş maskesi içinde NCC).}
+\label{tab:hiz}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Yöntem & NCC ortanca & NCC ortalama & Süre (sn/seri)\\
+\midrule
+Hizalama yok & 0,112 & 0,119 & ---\\
+A: Rijit (kullanılan) & 0,756 & 0,692 & 3,8\\
+B: Rijit, baş maskeli & 0,762 & 0,674 & 3,2\\
+C: B + çoklu başlangıç & 0,762 & 0,689 & 6,1\\
+D: C + afin & 0,763 & 0,695 & 8,0\\
+E: İnceleme başına tek referans & 0,706 & 0,661 & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Varyantlar arasındaki fark 0,01 NCC mertebesinde kalmıştır; hiçbir yöntem kullanılan rijit
+hizalamayı belirgin biçimde geçmemiştir. Ayrıca doğruluk NCC bandıyla birlikte artmakta, ancak
+\emph{görüntüsüz} kontrol modelinin doğruluğu da aynı ölçüde artmaktadır (Tablo~\ref{tab:ncc}).
+
+\begin{table}[H]
+\centering\small
+\caption{NCC bandına göre doğruluk (Qwen3-VL-8B).}
+\label{tab:ncc}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+NCC bandı & $n$ & Görüntüsüz & Sıfır-atış görüntülü & LoRA\\
+\midrule
+$<0{,}80$ & 63 & \%47,6 & \%41,3 & \%63,5\\
+0,80--0,90 & 70 & \%58,6 & \%65,7 & \%67,1\\
+$\geq0{,}90$ & 153 & \%72,5 & \%72,5 & \%79,1\\
+\bottomrule
+\end{tabular}
+\end{table}
+ Bu, düşük NCC'li soruların (ör. ameliyat sonrası anatomisi değişmiş hastalar) zaten
+zor sorular olduğunu, hatanın kaynağının hizalama olmadığını göstermektedir.
+
+%==================================================================
+\section{Deney 3: Görüntü Ön İşleme}
+
+Eğitimsiz modellerin görüntüyü kullanmaması üzerine, görüntünün modele sunuluş biçimini
+değiştiren dört varyant tasarlanmıştır (Tablo~\ref{tab:var}). Bu deney yalnızca Qwen3-VL-8B ile
+yapılmıştır.
+
+\begin{table}[H]
+\centering\small
+\caption{Ön işleme varyantları ve hedefledikleri hata.}
+\label{tab:var}
+\begin{tabular}{@{}lp{6.3cm}p{3.6cm}@{}}
+\toprule
+Varyant & Modele verilen görüntü & Hedef\\
+\midrule
+\texttt{base} & Ana deneydeki kesitler, değişiklik yok & Karşılaştırma tabanı\\
+\texttt{pair} & Her konum için önceki ve güncel kesit yan yana, başlık ve R/L harfleri & İki zamanı eşleştirememe\\
+\texttt{neuro} & \texttt{pair} + nörolojik gösterim (hastanın solu görüntünün solunda) & Sağ/sol yanlılığı\\
+\texttt{pairdiff} & \texttt{pair} + üçüncü panelde kırmızı değişim haritası & Yeni bulgu, aralık değişimi\\
+\texttt{tam} & \texttt{neuro} + değişim haritası & Hepsi\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Ön işleme sonuçları (Qwen3-VL-8B, 287 soru). $p$: görüntülü \texttt{base} ile McNemar
+karşılaştırması; $b$/$c$: yalnızca varyantın / yalnızca tabanın doğru bildiği soru sayısı.}
+\label{tab:onisleme}
+\begin{threeparttable}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Aşama & Varyant & Doğruluk & $b$ & $c$ & $p$\\
+\midrule
+\multirow{5}{*}{Sıfır-atış} & \texttt{base} & \%63,8 & --- & --- & ---\\
+ & \texttt{pair} & \%63,8 & 15 & 15 & 1,000\\
+ & \texttt{neuro} & \%65,5 & 22 & 17 & 0,522\\
+ & \texttt{pairdiff} & \%48,4 & 24 & 68 & $<$0,001\\
+ & \texttt{tam} & \%48,8 & 23 & 66 & $<$0,001\\
+\midrule
+\multirow{4}{*}{LoRA} & görüntülü (\texttt{base}) & \%72,8 & --- & --- & ---\\
+ & görüntüsüz & \%69,3 & 15 & 25 & 0,154\\
+ & \texttt{tam} & \%69,0 & 14 & 25 & 0,108\\
+ & \texttt{neuro}\tnote{a} & \%72,5 & 19 & 20 & 1,000\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item[a] \texttt{neuro} LoRA, sıfır-atış sonuçlarına bakılarak sonradan seçilmiştir; ön kayıtlı
+bir karşılaştırma değildir ve keşif bulgusu olarak yorumlanmalıdır.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\paragraph{Bulgular.}
+\begin{itemize}
+  \item Kesitleri yan yana koymak ve R/L harfi eklemek sıfır-atışta hiçbir etki yaratmamıştır.
+  \item Kırmızı değişim haritası sıfır-atışta modeli ciddi biçimde bozmuştur (yaklaşık $-15$ puan).
+        Görsel inceleme, haritanın çoğunlukla beyin sıvısı kenarlarındaki küçük hizalama
+        kaymalarını boyadığını, modelin bunları gerçek değişiklik sandığını göstermiştir.
+  \item LoRA, değişim haritasının zararını büyük ölçüde kapatmış (\%69,0) ama kazanç getirmemiştir.
+  \item \texttt{neuro} LoRA toplam doğrulukta en iyi modelle aynıdır (\%72,5), ancak lezyon
+        tarafı sorularında belirgin üstünlük göstermiştir (Bölüm~\ref{sec:lezyon}).
+\end{itemize}
+
+%==================================================================
+\section{Lezyon Sorularının Analizi}
+\label{sec:lezyon}
+
+\subsection{Soru tipine göre doğruluk}
+Tablo~\ref{tab:lezyon}, lezyonla doğrudan ilgili üç soru tipindeki sonuçları göstermektedir.
+
+\begin{table}[H]
+\centering\small
+\caption{Lezyon sorularında doğruluk (Qwen3-VL-8B). Kalın: satırdaki en iyi.}
+\label{tab:lezyon}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & & Sıfır-atış & \multicolumn{4}{c}{LoRA} & \\
+\cmidrule(lr){4-7}
+Soru tipi & $n$ & görüntülü & görüntüsüz & görüntülü & \texttt{tam} & \texttt{neuro} & Çoğunluk\\
+\midrule
+Lezyon tarafı & 50 & 42,0 & 48,0 & 58,0 & 60,0 & \textbf{64,0} & 46,0\\
+Yeni bulgu & 49 & 67,3 & 69,4 & \textbf{71,4} & 55,1 & 57,1 & 65,3\\
+Aralık değişimi & 42 & 47,6 & 64,3 & 69,0 & 69,0 & \textbf{71,4} & 33,3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Her hücre 42--50 soruya dayandığından tip düzeyindeki farklar tek başına istatistiksel anlamlılık
+taşımaz; eğilim göstergesi olarak yorumlanmalıdır.
+
+\subsection{Sağ/sol yanlılığı}
+Lezyon tarafı, eğitimsiz modellerin en zayıf olduğu soru tipidir: sıfır-atış doğruluğu (\%42),
+her zaman ``sol'' diyen basit tahminin (\%46) bile altındadır. Tablo~\ref{tab:sagsol} modellerin
+tahmin dağılımını gerçek dağılımla karşılaştırır.
+
+\begin{table}[H]
+\centering\small
+\caption{Lezyon tarafı sorularında tahmin edilen etiketlerin dağılımı (\%).}
+\label{tab:sagsol}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Koşu & Sol & Sağ & Bilateral\\
+\midrule
+\textit{Gerçek dağılım} & \textit{46} & \textit{30} & \textit{24}\\
+Sıfır-atış görüntülü & 4 & 84 & 12\\
+LoRA görüntüsüz & 0 & 82 & 18\\
+LoRA görüntülü & 32 & 48 & 20\\
+LoRA \texttt{tam} & 56 & 26 & 18\\
+LoRA \texttt{neuro} & 50 & 34 & 16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Görüntüsüz LoRA'nın da \%82 oranında ``sağ'' demesi, yanlılığın görüntüden değil soru metninden
+ve modelin ön eğitiminden geldiğini düşündürmektedir. İstemde görüntülerin radyolojik gösterimde
+olduğu açıkça belirtilmesine rağmen yanlılık sürmüştür. Nörolojik gösterimle eğitilen iki model
+(\texttt{tam} ve \texttt{neuro}) gerçek dağılıma en yakın tahminleri üretmiştir. Ana deneyde
+MedGemma~2 + LoRA'nın da lezyonların \%76'sına ``sağ'' dediği ve bu tipte doğruluğunun \%46'da
+kaldığı görülmüştür; yani yanlılık iki modelde de vardır ve standart LoRA onu gidermemektedir. Bu bulgu, 19
+Kasım pilotunda tek taraflı lezyonlarda gözlenen şans düzeyindeki doğrulukla (\%47,8) ve
+BrainTRACE'te raporlanan taraf hatalarıyla da uyumludur.
+
+\subsection{Lezyon boyutu}
+Test örnekleminde 66 soru 1\,cm'den küçük, 21 soru 1\,cm ve üzeri lezyonla ilgilidir; 202
+sorunun raporunda boyut geçmemektedir. Küçük lezyonlu sorularda LoRA sonrası doğruluk
+MedGemma~2 için \%62,1, Qwen3-VL-8B için \%65,2'dir; boyutu belirtilmeyen sorularda ise
+sırasıyla \%78,0 ve \%77,0'dır (12--16 puan fark). Her çekimden yalnızca
+5 kesit alındığından küçük lezyonların seçilen kesitlerin arasında kalarak modele hiç
+gösterilmemesi olası bir nedendir.
+
+\subsection{Yeni bulgu}
+Yeni bulgu sorularında en iyi sonucu standart görüntülü LoRA vermektedir (\%71,4). Değişim
+haritası içeren varyantlar bu tipte 14--16 puan geridedir; harita gerçek yeni lezyonlar yerine
+hizalama artıklarını vurguladığı için modeli yanıltmaktadır.
+
+\subsection{Bütün modellerin yanıldığı sorular}
+287 görüntülü sorunun 28'ini bütün görüntülü koşular yanlış cevaplamıştır. Bunlar çoğunlukla
+aralık değişimi (7) ve genel özet (7) sorularıdır; ortalama NCC'leri (0,79--0,91) genel ortalamadan
+düşük değildir. Bu durum hatanın modelden çok etiket ya da kurulumdan (ör. raporda geçen bir
+bulgunun seçilen beş kesitte görünmemesi) kaynaklandığına işaret etmektedir.
+
+%==================================================================
+\section{Tartışma ve Sınırlılıklar}
+
+Sonuçlar, bu görevdeki kazancın büyük kısmının görüntü sunumundan değil, göreve özel ince
+ayardan geldiğini göstermektedir. Eğitimsiz modellerin görüntüyü kullanmaması, genel amaçlı
+ön eğitimin iki zaman noktalı tıbbi karşılaştırmaya doğrudan aktarılmadığına işaret eder.
+Görüntüsüz LoRA'nın da \%69,3'e ulaşması, kazancın önemli bir kısmının soru--cevap
+dağılımının öğrenilmesinden kaynaklandığını; görüntünün LoRA sonrası katkısının ise
+yaklaşık 3,5 puanla sınırlı ve istatistiksel olarak anlamlı olmadığını ($p=0{,}154$)
+göstermektedir.
+
+\paragraph{Sınırlılıklar.}
+\begin{itemize}
+  \item \textbf{Örneklem büyüklüğü:} 287 soru ve 50 hasta çifti; toplam doğrulukta yaklaşık
+        $\pm5$ puanlık belirsizlik vardır, soru tipi düzeyinde bu belirsizlik daha büyüktür.
+  \item \textbf{Etiket kalitesi:} Etiketler raporlardan türetilmiştir; radyolog doğrulaması yoktur.
+  \item \textbf{2B kesit kullanımı:} 3B hacmin yalnızca 5 kesiti verilmektedir.
+  \item \textbf{Keşif amaçlı seçim:} \texttt{neuro} varyantı test sonuçlarına bakılarak seçilmiştir;
+        bağımsız bir örneklemde doğrulanması gerekir.
+  \item \textbf{Donanım farkı:} Görüntülü LoRA L4'te, diğer LoRA'lar T4'te eğitilmiştir (ayarlar aynı).
+  \item \textbf{Ayrı lezyon modeli yok:} Bu raporda segmentasyon tabanlı bir lezyon tespit modeli
+        (ör. AutoRG-Brain) henüz değerlendirilmemiştir.
+\end{itemize}
+
+%==================================================================
+\section{Sonuç ve Gelecek Çalışmalar}
+
+Bu çalışmada, boylamsal beyin MR soru-cevap görevinde iki açık kaynak görü-dil modeli
+karşılaştırılmıştır. Eğitimsiz modeller basit bir tahmincinin ancak 1--4 puan üstüne
+çıkabilmiş ve görüntüyü kullanmamıştır (S1). 448 soruluk LoRA ince ayarı her iki modelde de
+yaklaşık 9--11 puanlık anlamlı bir kazanç sağlamış, MedGemma~2~E4B (\%72,1) ve Qwen3-VL-8B
+(\%72,8) eşdeğer başarıya ulaşmıştır (S2). En zayıf nokta lezyon tarafıdır; modeller sistematik
+bir ``sağ'' yanlılığı göstermektedir. Kesitlerin nörolojik gösterime çevrilmesi toplam
+doğruluğu değiştirmeden bu soru tipindeki doğruluğu \%42'den \%64'e çıkarmıştır (S3).
+
+\paragraph{Gelecek çalışmalar.}
+\begin{enumerate}[nosep]
+  \item AutoRG-Brain ile lezyon segmentasyonu yapılması ve maskeden elde edilen taraf, boyut ve
+        hacim bilgisinin lezyon sorularına etkisinin ölçülmesi.
+  \item \texttt{neuro} sunumunun bağımsız bir örneklemde doğrulanması.
+  \item Küçük lezyonlar için kesit sayısının 5'ten 9--11'e çıkarılması.
+  \item BrainTRACE'in bizim veriyle çakışmayan yaklaşık 2.100 soruluk alt kümesinde dış test.
+  \item Kapalı uçlu soru-cevaptan yapılandırılmış rapor üretimine geçiş ve RaTEScore, RadGraph
+        gibi rapor metrikleriyle değerlendirme.
+\end{enumerate}
+
+%==================================================================
+\begin{thebibliography}{9}\small
+\bibitem{hu2021lora} E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen.
+  LoRA: Low-Rank Adaptation of Large Language Models. \emph{arXiv:2106.09685}, 2021.
+\bibitem{mcnemar1947} Q.~McNemar. Note on the sampling error of the difference between correlated
+  proportions or percentages. \emph{Psychometrika}, 12(2):153--157, 1947.
+\bibitem{mrrate} MR-RATE: beyin MR incelemeleri ve radyoloji raporları veri kümesi.
+  Veri dokümantasyonu ve README, ekip içi paket (23 Ekim 2026).
+\bibitem{braintrace} BrainTRACE: boylamsal beyin MR akıl yürütme değerlendirme kümesi.
+  NeurIPS 2026. (Ekip içi inceleme ve model sonuçları özetleri, 20 Kasım 2026.)
+\bibitem{braindiff} BrainDiff: boylamsal beyin MR çiftlerinden değişim raporu üretimi.
+  Johns Hopkins Üniversitesi, Eylül 2026.
+\bibitem{autorg} AutoRG-Brain: bölge kılavuzlu beyin MR rapor üretimi sistemi.
+  (Ekip içi BrainTRACE kişi özeti, 20 Kasım 2026.)
+\bibitem{medgemma2} Google. MedGemma 2 model kartı, \texttt{google/medgemma-2-E4B-it}, sürüm 2.0.0,
+  Aralık 2026. \url{https://huggingface.co/google/medgemma-2-E4B-it}
+\bibitem{qwen3vl} Qwen Ekibi. \texttt{Qwen/Qwen3-VL-8B-Instruct} model kartı.
+  \url{https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct}
+\end{thebibliography}
+
+\end{document}

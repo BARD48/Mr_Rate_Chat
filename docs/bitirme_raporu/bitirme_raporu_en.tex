@@ -1,0 +1,554 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,threeparttable}
+\usepackage{graphicx,float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{tcolorbox}
+\newtcolorbox{concept}[1]{colback=gray!5,colframe=gray!50,fonttitle=\bfseries,title=#1,boxrule=0.5pt,arc=1mm}
+
+\title{\textbf{Visual Question Answering on Longitudinal Brain MRI:\\
+Comparing Vision-Language Models, LoRA Fine-Tuning,\\ and an Analysis of Lesion Questions}}
+\author{Muhammed Ekinci\\[2pt]\small Graduation Project Interim Technical Report}
+\date{14 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report describes experiments on a system that looks at two brain MRI examinations
+of the same patient taken at different times and answers closed-ended questions about the change
+between them. On a test sample of 50 patient pairs (287--289 questions) drawn from a 20,830-question
+set built from the MR-RATE dataset, two open-source vision-language models, MedGemma~2~E4B and
+Qwen3-VL-8B, were evaluated under three conditions: without images, with images and no training
+(zero-shot), and after fine-tuning with low-rank adaptation (LoRA). A trivial predictor that always
+gives the most frequent answer reaches 60.2\% accuracy; the untrained models stay at 61--64\%, while
+after LoRA MedGemma~2 reaches 72.1\% and Qwen3-VL-8B 72.8\%. The LoRA gain is statistically
+significant for both models (McNemar $p=0.002$ and $p=0.007$), while the two fine-tuned models do
+not differ significantly ($p=0.88$). We show that the untrained models do not use the images, that
+the weakest question type is lesion laterality (left/right), and that the models carry a systematic
+``right'' bias. Four image pre-processing schemes were tested against this problem; the model trained
+on slices converted to neurological display kept overall accuracy unchanged (72.5\%) while raising
+accuracy on lesion-side questions from 42\% to 64\%. The report explains every concept it uses so
+that a reader from outside the field can follow it.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+Brain MRI (magnetic resonance imaging) is the main tool for diagnosing and following diseases such as
+tumours, multiple sclerosis and stroke. During treatment a patient is usually scanned several times,
+months apart, and the radiologist compares the new scan with the previous one to answer questions such
+as ``has the lesion grown?'', ``is there a new finding?'' or ``are the post-operative changes stable?''.
+This comparison over time is called a \emph{longitudinal} assessment.
+
+Large AI models that understand both images and text (\emph{vision-language models}) have become
+widespread. Given an image and a question they can produce an answer in natural language; this task is
+called \emph{visual question answering} (VQA). Most of these models, however, were trained on single
+images, and it is unclear how well they handle medical questions that require comparing two time points.
+
+This work addresses three questions:
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+  \item How far above a trivial predictor can off-the-shelf (untrained) vision-language models get on
+        longitudinal brain MRI questions, and do they actually use the images?
+  \item Does a light fine-tuning (LoRA) with few examples improve performance significantly?
+  \item On which question types, especially which lesion questions, do the models fail most, and can the
+        way images are presented reduce these errors?
+\end{enumerate}
+
+\paragraph{Contributions.} (i) A comparison of two recent open-source models on the same sample with
+the same prompt; (ii) a text-only control run that measures whether a model uses the images;
+(iii) a quantitative assessment of the registration step that aligns the two scans; (iv) detection of a
+left/right bias in lesion questions and a pre-processing scheme that reduces it.
+
+\section{Background Concepts}
+
+\begin{concept}{MRI sequences}
+An MRI scanner can image the same brain with different physical settings; each setting is a
+\emph{sequence}. \textbf{T1} shows anatomy well; \textbf{contrast-enhanced T1}, acquired after an
+intravenous contrast agent, highlights active lesions such as tumours. \textbf{T2} and \textbf{FLAIR}
+show oedema and white-matter lesions as bright (FLAIR suppresses the fluid signal). \textbf{SWI} is
+sensitive to blood and calcification. An examination consists of several 3D volumes; a single planar
+cut through a volume is a \emph{slice}.
+\end{concept}
+
+\begin{concept}{Lesion}
+Any abnormal region of brain tissue (tumour, oedema, plaque, haemorrhage, resection cavity, etc.).
+In this report ``lesion detection'' does not refer to a separate segmentation model; it refers to
+answering the lesion-related questions in the QA set correctly (lesion side, new lesion, lesion change).
+\end{concept}
+
+\begin{concept}{Vision-language model (VLM) and zero-shot}
+A model that turns an image into a numerical representation with an image encoder and feeds it to a
+language model. Using the model with instructions only, without any task-specific training, is called
+\emph{zero-shot} evaluation.
+\end{concept}
+
+\begin{concept}{Fine-tuning and LoRA}
+\emph{Fine-tuning} continues training a pre-trained model on task-specific data. Updating billions of
+parameters is expensive, so \emph{LoRA} (Low-Rank Adaptation) \cite{hu2021lora} freezes the model's
+weights and trains only small low-rank matrices added to some layers, making adaptation possible on a
+single GPU within hours. The training \emph{loss} measures how far the model is from the correct answer
+on training examples; lower is better, but it does not directly reflect test accuracy.
+\end{concept}
+
+\begin{concept}{Registration and NCC}
+The patient's head may sit differently in the two scans. To compare them, the earlier scan is mapped
+onto the newer one; this is \emph{registration}. \emph{Rigid} registration only shifts and rotates the
+image; \emph{affine} registration also allows scaling and shearing. Quality is measured with
+\emph{normalised cross-correlation} (NCC), a similarity score between $-1$ and $1$ describing how well
+the intensity patterns overlap; 1 means perfect overlap.
+\end{concept}
+
+\begin{concept}{Radiological and neurological display}
+In radiology, slices are shown as if viewed from the patient's feet: the patient's \emph{right} appears on
+the \emph{left} of the image (radiological convention). In neurological display the patient's right is on
+the right of the image. For models trained on natural photographs the radiological convention is
+counter-intuitive and can cause left/right confusion.
+\end{concept}
+
+\begin{concept}{Majority baseline and McNemar's test}
+The \emph{majority baseline} ignores both image and question and, for each question type, returns the
+most frequent answer of that type; a model must beat it to count as having learned anything.
+\emph{McNemar's test} \cite{mcnemar1947} compares two models on the \emph{same questions} and only looks at
+questions exactly one of them got right: $b$ = only A correct, $c$ = only B correct. If $b$ and $c$ are
+close, the difference may be chance. The exact (binomial) version is
+\begin{equation}
+p = \min\!\Big(1,\; 2\sum_{k=0}^{\min(b,c)} \binom{b+c}{k}\, 0.5^{\,b+c}\Big);
+\end{equation}
+$p<0.05$ indicates a significant difference.
+\end{concept}
+
+\section{Related Work}
+
+\textbf{MR-RATE} \cite{mrrate} pairs brain MRI examinations with radiology reports; all image and report
+data in this work come from it. \textbf{BrainTRACE} \cite{braintrace} is a 7,273-question longitudinal
+benchmark derived from the same source; the best model tested in the paper (GPT-5) reaches about 42\% on
+closed-ended questions, while a predictor that returns the most frequent answer per template without
+looking at the images reaches 43.8\%. On lesion-location questions MedGemma-4B scores 20.2\% and the best
+open model (InternVL3-8B) 48.2\%. \textbf{BrainDiff} \cite{braindiff} targets change-report generation from
+the same pairs. \textbf{AutoRG-Brain} \cite{autorg} first segments abnormal regions and then generates a
+region-by-region report; because a segmentation mask directly gives the side and size of a lesion, it is
+expected to help on lesion questions.
+
+The models used here are \textbf{MedGemma~2~E4B} \cite{medgemma2} (Google, a medical model built on Gemma~4,
+about 4.5 billion effective parameters) and \textbf{Qwen3-VL-8B-Instruct} \cite{qwen3vl} (a general-purpose
+vision-language model with about 8 billion parameters).
+
+\section{Data}
+
+\subsection{Source and question set}
+The longitudinal subset of MR-RATE contains 8,374 patients, 23,176 examinations and 14,650 consecutive
+report pairs. The team generated closed-ended questions from these report pairs with large language models
+and had a second model check whether each question is grounded in the report. After removing easy
+questions, the resulting ``hard set'' has 20,830 questions, 5,612 examination pairs, 4,121 patients,
+12 question types and 30 closed answer labels. Splits are patient-level (no patient appears in two
+splits): train 15,413, validation 2,042, test 3,375 questions.
+
+\subsection{Experimental sample}
+Processing every image of the full test set was not computationally feasible, so a sample was drawn with a
+fixed seed (20261208):
+\begin{itemize}[nosep]
+  \item \textbf{Test:} 50 patient pairs, 289 questions (287 in image runs, two questions lacked slices).
+  \item \textbf{Training (LoRA):} 150 patient pairs, 448 questions.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Question types in the test sample.}
+\label{tab:types}
+\begin{tabular}{@{}llp{6.2cm}@{}}
+\toprule
+Question type & $n$ & Example question and answer options\\
+\midrule
+Stability (\texttt{stability}) & 60 & Are the findings stable compared to the prior? (stable/changed)\\
+Lesion side (\texttt{lesion\_location}) & 50 & On which side is the dominant lesion? (left/right/bilateral/midline)\\
+New finding (\texttt{new\_finding}) & 50 & Has a new lesion appeared? (yes/no)\\
+Interval change (\texttt{interval\_change}) & 42 & Did the lesion decrease, increase or stay unchanged?\\
+Overall summary (\texttt{overall\_summary}) & 25 & Overall course: regression, progression, stable, mixed\\
+Surgical status (\texttt{surgical\_status}) & 16 & Extent of resection after surgery\\
+Other (4 types) & 46 & Resolution 13, enhancement 12, measurement 11, complication 10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Limitation}
+Answer labels are derived from radiology reports, not from the images, and have not been checked by a
+radiologist. A finding visible in the image but absent from the report may be missing from the label.
+
+\section{Method}
+
+\subsection{Image pipeline}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm,
+  b/.style={draw,rounded corners,fill=blue!6,align=center,font=\small,minimum height=11mm,text width=24mm},
+  a/.style={-{Stealth[length=2mm]},thick}]
+\node[b] (n1) {Two MRI exams\\(prior, current)};
+\node[b,right=of n1] (n2) {Series matching\\(same sequence)};
+\node[b,right=of n2] (n3) {Rigid registration\\(on 2\,mm copy)};
+\node[b,right=of n3] (n4) {5+5 slices\\384$\times$384};
+\node[b,below=8mm of n4] (n5) {Question + slices\\$\rightarrow$ model};
+\node[b,left=of n5] (n6) {Answer $\rightarrow$\\one of 30 labels};
+\node[b,left=of n6] (n7) {Accuracy,\\McNemar};
+\node[b,left=of n7] (n8) {Error analysis\\(type, NCC, size)};
+\draw[a](n1)--(n2);\draw[a](n2)--(n3);\draw[a](n3)--(n4);\draw[a](n4)--(n5);
+\draw[a](n5)--(n6);\draw[a](n6)--(n7);\draw[a](n7)--(n8);
+\end{tikzpicture}
+\caption{Processing steps for one question.}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Series matching:} the sequence the question concerns (e.g.\ axial FLAIR) is located in both exams.
+  \item \textbf{Registration:} the prior scan is rigidly registered to the current one. For speed the
+        parameters are estimated on copies resampled to 2\,mm, while slices are taken at native resolution,
+        so both scans yield slices from the same anatomical position.
+  \item \textbf{Slice selection:} 5 slices per scan, resized to 384$\times$384 pixels.
+  \item \textbf{Prompt:} the model receives 10 slices, the question, the allowed labels and a statement that
+        the images are in radiological convention; it is asked to output a single label.
+\end{enumerate}
+
+\subsection{Conditions}
+\begin{itemize}[nosep]
+  \item \textbf{Text-only control:} only the question. If the image run cannot beat it, the model is not using the images.
+  \item \textbf{Zero-shot with images:} slices and question given to the untrained model.
+  \item \textbf{LoRA:} image-based evaluation after fine-tuning on 448 training questions.
+\end{itemize}
+
+\subsection{Implementation}
+Preliminary runs were done on a laptop (RTX 5070 Ti, 12\,GB) with 8-bit (Q8\_0) models in llama.cpp; full
+experiments ran on Google Colab (L4 and T4 GPUs) with Hugging Face \texttt{transformers}, models loaded in
+4-bit NF4. LoRA settings are in Table~\ref{tab:lora}. MedGemma~2's default budget of 1,120 tokens per image
+exceeded memory with 10 slices, so it was reduced to 140, comparable to Qwen's roughly 144 tokens per image.
+Because MedGemma~2 produced ``thinking'' text even when not asked to, its answer was prefilled with ``Label:''.
+
+\begin{table}[H]
+\centering\small
+\caption{LoRA fine-tuning settings.}
+\label{tab:lora}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value\\
+\midrule
+Training data & 150 patient pairs, 448 questions\\
+Epochs / optimiser steps & 2 / 110\\
+LoRA rank $r$, scale $\alpha$, dropout & 16, 32, 0.05\\
+Target modules & attention and MLP projections of the language model\\
+Learning rate & $1\times10^{-4}$\\
+Hardware & Colab L4 (main run), T4 (pre-processing experiment)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiment 1: Model Comparison}
+
+\begin{table}[H]
+\centering\small
+\caption{Accuracy on the test sample (287--289 questions). Bold: best. Macro accuracy (mean over question types) in parentheses.}
+\label{tab:main}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & Text only & Zero-shot with images & LoRA (with images)\\
+\midrule
+Majority baseline & \multicolumn{3}{c}{60.2\% (56.5\%)}\\
+MedGemma 2 E4B & 61.2\% (58.9\%) & 61.3\% (59.6\%) & 72.1\% (71.0\%)\\
+Qwen3-VL-8B & 64.0\% (62.9\%) & 64.1\% (61.6\%) & \textbf{72.8\%} (70.7\%)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar=3pt, bar width=16pt, width=12cm, height=6.2cm,
+  ymin=50, ymax=80, ylabel={Accuracy (\%)},
+  symbolic x coords={Text only,Zero-shot,LoRA}, xtick=data,
+  enlarge x limits=0.25, legend style={at={(0.02,0.98)},anchor=north west,font=\small},
+  nodes near coords, every node near coord/.append style={font=\scriptsize},
+  /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill,
+  extra y ticks={60.2}, extra y tick labels={}, extra y tick style={grid=major,major grid style={dashed,red!70}}]
+\addplot[fill=teal!60] coordinates {(Text only,61.2) (Zero-shot,61.3) (LoRA,72.1)};
+\addplot[fill=orange!70] coordinates {(Text only,64.0) (Zero-shot,64.1) (LoRA,72.8)};
+\legend{MedGemma 2 E4B, Qwen3-VL-8B}
+\end{axis}
+\end{tikzpicture}
+\caption{Main results. The dashed red line marks the majority baseline (60.2\%).}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Paired comparisons (exact McNemar, 287 questions).}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+A & B & $b$ (only A) & $c$ (only B) & $p$\\
+\midrule
+MedGemma 2, images & MedGemma 2, text only & 29 & 28 & 1.000\\
+Qwen3-VL-8B, images & Qwen3-VL-8B, text only & 18 & 17 & 1.000\\
+MedGemma 2 + LoRA & MedGemma 2, images & 64 & 33 & 0.002\\
+Qwen3-VL-8B + LoRA & Qwen3-VL-8B, images & 53 & 28 & 0.007\\
+MedGemma 2, images & Qwen3-VL-8B, images & 37 & 45 & 0.440\\
+MedGemma 2 + LoRA & Qwen3-VL-8B + LoRA & 22 & 24 & 0.883\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.}
+\begin{itemize}
+  \item \textbf{Untrained models are close to the baseline} and images do not change the result ($p=1.0$
+        for both models). The untrained models derive their answers almost entirely from the question text (Q1).
+  \item \textbf{LoRA gives a significant gain:} +10.8 points for MedGemma~2 ($p=0.002$) and +8.7 points for
+        Qwen3-VL-8B ($p=0.007$) (Q2).
+  \item \textbf{The two fine-tuned models are equivalent} ($p=0.88$); MedGemma~2 matches Qwen with roughly half
+        the effective parameters.
+  \item Qwen + LoRA (72.8\%) agrees with the team's pilot result on a different 50-pair sample (72.7\%,
+        19 November), indicating the result is reproducible.
+  \item Untrained models retreat to ``safe'' answers when unsure (``no new finding'', ``unchanged''):
+        zero-shot Qwen answers ``no'' to 94\% of new-finding questions (truth: 66\%). LoRA largely corrects this.
+  \item The weakest sequence is contrast-enhanced T1 (70 questions): 60.0--61.4\% even after LoRA, versus
+        about 80\% on FLAIR and T2.
+\end{itemize}
+
+\section{Experiment 2: Registration Quality}
+
+\paragraph{Registration in the full run.} 595 of the 602 series in the test and training samples were
+registered successfully. Median NCC rose from 0.451 before registration to 0.905 after (mean 0.459 $\rightarrow$
+0.864); the median correction was a 6.0$^\circ$ rotation and a 23\,mm shift. (An earlier laptop figure of
+``21 of 32 series successful'' came from a faulty quality-control criterion; with NCC-based control all 55
+local series passed.)
+
+\paragraph{Alternative methods.} Five registration variants were compared on 40 locally available series
+(Table~\ref{tab:reg}); NCC is measured inside the head mask of the current scan at 2\,mm.
+
+\begin{table}[H]
+\centering\small
+\caption{Registration variants (40 series, NCC inside the head mask).}
+\label{tab:reg}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Median NCC & Mean NCC & Time (s/series)\\
+\midrule
+No registration & 0.112 & 0.119 & ---\\
+A: Rigid (used) & 0.756 & 0.692 & 3.8\\
+B: Rigid, head-masked & 0.762 & 0.674 & 3.2\\
+C: B + multi-start & 0.762 & 0.689 & 6.1\\
+D: C + affine & 0.763 & 0.695 & 8.0\\
+E: Single reference per exam & 0.706 & 0.661 & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Differences between variants are on the order of 0.01 NCC; none clearly beats the rigid registration in use.
+In addition, accuracy grows with NCC band (Table~\ref{tab:ncc}), but the \emph{text-only} control grows just
+as much. Low-NCC questions (e.g.\ post-operative patients whose anatomy changed) are therefore simply harder
+questions; registration is not the source of the errors.
+
+\begin{table}[H]
+\centering\small
+\caption{Accuracy by NCC band (Qwen3-VL-8B).}
+\label{tab:ncc}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+NCC band & $n$ & Text only & Zero-shot images & LoRA\\
+\midrule
+$<0.80$ & 63 & 47.6\% & 41.3\% & 63.5\%\\
+0.80--0.90 & 70 & 58.6\% & 65.7\% & 67.1\%\\
+$\geq0.90$ & 153 & 72.5\% & 72.5\% & 79.1\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiment 3: Image Pre-processing}
+
+Because the untrained models ignored the images, four variants that change how images are presented were
+designed (Table~\ref{tab:var}). This experiment used Qwen3-VL-8B only.
+
+\begin{table}[H]
+\centering\small
+\caption{Pre-processing variants and the error each targets.}
+\label{tab:var}
+\begin{tabular}{@{}lp{6.3cm}p{3.6cm}@{}}
+\toprule
+Variant & Image given to the model & Target\\
+\midrule
+\texttt{base} & Slices from the main experiment, unchanged & Reference\\
+\texttt{pair} & Prior and current slice side by side per position, with titles and R/L letters & Failing to pair the two time points\\
+\texttt{neuro} & \texttt{pair} + neurological display (patient's left on image left) & Left/right bias\\
+\texttt{pairdiff} & \texttt{pair} + red change map in a third panel & New finding, interval change\\
+\texttt{full} & \texttt{neuro} + change map & All\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Pre-processing results (Qwen3-VL-8B, 287 questions). $p$: McNemar against image \texttt{base};
+$b$/$c$: questions only the variant / only the base answered correctly.}
+\begin{threeparttable}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Stage & Variant & Accuracy & $b$ & $c$ & $p$\\
+\midrule
+\multirow{5}{*}{Zero-shot} & \texttt{base} & 63.8\% & --- & --- & ---\\
+ & \texttt{pair} & 63.8\% & 15 & 15 & 1.000\\
+ & \texttt{neuro} & 65.5\% & 22 & 17 & 0.522\\
+ & \texttt{pairdiff} & 48.4\% & 24 & 68 & $<$0.001\\
+ & \texttt{full} & 48.8\% & 23 & 66 & $<$0.001\\
+\midrule
+\multirow{4}{*}{LoRA} & images (\texttt{base}) & 72.8\% & --- & --- & ---\\
+ & text only & 69.3\% & 15 & 25 & 0.154\\
+ & \texttt{full} & 69.0\% & 14 & 25 & 0.108\\
+ & \texttt{neuro}\tnote{a} & 72.5\% & 19 & 20 & 1.000\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item[a] \texttt{neuro} LoRA was selected after looking at the zero-shot results; it is not a pre-registered
+comparison and should be read as an exploratory finding. The zero-shot \texttt{base} re-run on T4 gave 63.8\%
+(64.1\% on L4 in Experiment 1).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\paragraph{Findings.}
+\begin{itemize}
+  \item Side-by-side slices with R/L letters had no zero-shot effect.
+  \item The red change map badly hurt zero-shot accuracy (about $-15$ points). Visual inspection showed the
+        map mostly colours small misalignments at CSF boundaries, which the model mistakes for real change.
+  \item LoRA largely repaired that damage (69.0\%) but brought no gain.
+  \item \texttt{neuro} LoRA equals the best model overall (72.5\%) but is clearly better on lesion-side
+        questions (Section~\ref{sec:lesion}).
+\end{itemize}
+
+\section{Analysis of Lesion Questions}
+\label{sec:lesion}
+
+\subsection{Accuracy by question type}
+
+\begin{table}[H]
+\centering\small
+\caption{Accuracy on lesion questions (Qwen3-VL-8B, \%). Bold: best in row.}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & & Zero-shot & \multicolumn{4}{c}{LoRA} & \\
+\cmidrule(lr){4-7}
+Question type & $n$ & images & text only & images & \texttt{full} & \texttt{neuro} & Majority\\
+\midrule
+Lesion side & 50 & 42.0 & 48.0 & 58.0 & 60.0 & \textbf{64.0} & 46.0\\
+New finding & 49 & 67.3 & 69.4 & \textbf{71.4} & 55.1 & 57.1 & 65.3\\
+Interval change & 42 & 47.6 & 64.3 & 69.0 & 69.0 & \textbf{71.4} & 33.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each cell rests on 42--50 questions, so type-level differences do not carry statistical significance on their
+own and should be read as trends.
+
+\subsection{Left/right bias}
+Lesion side is where untrained models are weakest: zero-shot accuracy (42\%) is below even a predictor that
+always says ``left'' (46\%). Table~\ref{tab:lr} compares predicted and true label distributions.
+
+\begin{table}[H]
+\centering\small
+\caption{Distribution of predicted labels on lesion-side questions (\%, Qwen3-VL-8B).}
+\label{tab:lr}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Run & Left & Right & Bilateral\\
+\midrule
+\textit{True distribution} & \textit{46} & \textit{30} & \textit{24}\\
+Zero-shot with images & 4 & 84 & 12\\
+LoRA text only & 0 & 82 & 18\\
+LoRA images & 32 & 48 & 20\\
+LoRA \texttt{full} & 56 & 26 & 18\\
+LoRA \texttt{neuro} & 50 & 34 & 16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+That the text-only LoRA also says ``right'' 82\% of the time suggests the bias comes from the question text
+and the model's pre-training rather than from the images, even though the prompt explicitly states that images
+are in radiological convention. The two models trained with neurological display (\texttt{full}, \texttt{neuro})
+are closest to the true distribution. In the main run MedGemma~2 + LoRA also said ``right'' for 76\% of lesions
+and stayed at 46\% accuracy on this type, so the bias exists in both models and standard LoRA does not remove it.
+This agrees with the chance-level accuracy on unilateral lesions in the 19 November pilot (47.8\%) and with the
+laterality errors reported in BrainTRACE.
+
+\subsection{Lesion size}
+In the test sample 66 questions concern lesions smaller than 1\,cm and 21 concern lesions of 1\,cm or more;
+202 reports give no size. After LoRA, accuracy on small-lesion questions is 62.1\% for MedGemma~2 and 65.2\% for
+Qwen3-VL-8B, versus 78.0\% and 77.0\% on questions without a stated size (a 12--16 point gap). Since only 5 slices
+per scan are used, small lesions may fall between the selected slices and never be shown to the model.
+
+\subsection{New findings}
+On new-finding questions the standard image LoRA is best (71.4\%). Variants with the change map trail by
+14--16 points on this type, because the map highlights registration residue rather than genuine new lesions.
+
+\subsection{Questions every model got wrong}
+28 of the 287 image questions were answered incorrectly by all image runs. They are mostly interval change (7)
+and overall summary (7) questions, and their mean NCC (0.79--0.91) is not lower than average, pointing to label
+or set-up issues (e.g.\ a finding described in the report but not visible on the five selected slices) rather than
+to the models.
+
+\section{Discussion and Limitations}
+
+Most of the gain in this task comes from task-specific fine-tuning, not from how images are presented. That the
+untrained models ignore the images indicates that general pre-training does not transfer directly to two-time-point
+medical comparison. The text-only LoRA itself reaches 69.3\%, showing that much of the gain comes from learning the
+question--answer distribution; the contribution of images after LoRA is about 3.5 points and not statistically
+significant ($p=0.154$).
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item \textbf{Sample size:} 287 questions, 50 patient pairs; overall accuracy carries roughly $\pm5$ points of
+        uncertainty, more at the question-type level.
+  \item \textbf{Label quality:} labels come from reports; no radiologist validation.
+  \item \textbf{2D slices:} only 5 slices of each 3D volume are given.
+  \item \textbf{Exploratory selection:} the \texttt{neuro} variant was chosen after seeing test results and must be
+        confirmed on an independent sample.
+  \item \textbf{Hardware difference:} the image LoRA was trained on L4, the others on T4 (same settings).
+  \item \textbf{No dedicated lesion model:} a segmentation-based lesion detector (e.g.\ AutoRG-Brain) has not yet been evaluated.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+
+Two open-source vision-language models were compared on longitudinal brain MRI question answering. Untrained models
+were only 1--4 points above a trivial predictor and did not use the images (Q1). LoRA fine-tuning on 448 questions gave
+a significant gain of about 9--11 points, and MedGemma~2~E4B (72.1\%) and Qwen3-VL-8B (72.8\%) reached equivalent
+accuracy (Q2). The weakest point is lesion side, where models show a systematic ``right'' bias; converting slices to
+neurological display raised accuracy on this type from 42\% to 64\% without changing overall accuracy (Q3).
+
+\paragraph{Future work.}
+\begin{enumerate}[nosep]
+  \item Lesion segmentation with AutoRG-Brain and measuring the effect of mask-derived side, size and volume on lesion questions.
+  \item Validating the \texttt{neuro} presentation on an independent sample.
+  \item Increasing slices per scan from 5 to 9--11 for small lesions.
+  \item External testing on the roughly 2,100-question BrainTRACE subset that does not overlap with our data.
+  \item Moving from closed-ended QA to structured report generation, evaluated with report metrics such as RaTEScore and RadGraph.
+\end{enumerate}
+
+\begin{thebibliography}{9}\small
+\bibitem{hu2021lora} E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen.
+  LoRA: Low-Rank Adaptation of Large Language Models. \emph{arXiv:2106.09685}, 2021.
+\bibitem{mcnemar1947} Q.~McNemar. Note on the sampling error of the difference between correlated
+  proportions or percentages. \emph{Psychometrika}, 12(2):153--157, 1947.
+\bibitem{mrrate} MR-RATE: a brain MRI and radiology report dataset. Data documentation and README, team package (23 October 2026).
+\bibitem{braintrace} BrainTRACE: a longitudinal brain MRI reasoning benchmark. NeurIPS 2026. (Team review and model-results summaries, 20 November 2026.)
+\bibitem{braindiff} BrainDiff: change-report generation from longitudinal brain MRI pairs. Johns Hopkins University, September 2026.
+\bibitem{autorg} AutoRG-Brain: a region-guided brain MRI report generation system. (Team BrainTRACE summary, 20 November 2026.)
+\bibitem{medgemma2} Google. MedGemma 2 model card, \texttt{google/medgemma-2-E4B-it}, version 2.0.0, December 2026.
+  \url{https://huggingface.co/google/medgemma-2-E4B-it}
+\bibitem{qwen3vl} Qwen Team. \texttt{Qwen/Qwen3-VL-8B-Instruct} model card. \url{https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct}
+\end{thebibliography}
+\end{document}
