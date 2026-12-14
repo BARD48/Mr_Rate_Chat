@@ -1,0 +1,67 @@
+\documentclass[11pt,a4paper]{article}
+\input{ortak.tex}
+\title{\textbf{Defter Raporu 5:}\\ \texttt{MedGemma2\_Qwen3VL\_boylamsal\_VQA\_eval.ipynb}\\[2pt]\large Dizüstü bilgisayarda ilk (yerel) değerlendirme}
+\begin{document}
+\maketitle
+
+\begin{ozet}
+\textbf{Ne işe yarar?} MedGemma~2~E4B ve Qwen3-VL-8B'yi dizüstü bilgisayarda (RTX 5070 Ti, 12\,GB)
+llama.cpp sunucusu üzerinden ilk kez boylamsal MR sorularında deneyen defterdir. Hocaya gösterilmek
+üzere her hücrenin üstünde Türkçe açıklama vardır.\\[3pt]
+\textbf{Nerede?} Masaüstü \texttt{Bitirme/03\_degerlendirme/medgemma\_qwen/}; üreten betik
+\texttt{build\_notebook.py}. (Mac'teki Bitirme klasörüne kopyalanan defterler arasında olmayabilir.)\\[3pt]
+\textbf{Durum:} Tamamlandı ama küçük örneklemle (9 çift). Yerini Colab defteri aldı.
+\end{ozet}
+
+\section{Kurulum}
+\begin{itemize}[nosep]
+  \item Modeller 8 bit nicemlenmiş GGUF (Q8\_0) dosyaları ve görüntü modülleri (mmproj), llama.cpp
+        sunucusunda OpenAI uyumlu API ile çalıştırıldı. 12\,GB'lık GPU'ya aynı anda tek model sığdığı
+        için önce MedGemma, sonra Qwen koşuldu.
+  \item MedGemma~2, düşünme modu kapalıyken de kendiliğinden düşündüğü için cevap ``Label:'' ile
+        ön-dolduruldu. Qwen için bağlam 8.192 tokenla sınırlandı.
+  \item Açgözlü çözümleme (\texttt{temperature=0}), en çok 128 yeni token.
+\end{itemize}
+
+\section{Veri ve örneklem}
+Test bölümünde 555 çift ve 3.375 soru var. MR arşivleri yalnızca tarayıcı üzerinden indirilebildiği ve
+indirilen 51 parçadan gereken arşivlerin çok azı çıktığı için, iki arşivi de yerelde bulunan
+yalnızca \textbf{9 test çifti} (55 soru; açık uçlu sorular çıkınca 51 puanlanan soru) kullanılabildi.
+Bu çiftler için 16 arşivin tamamı erişilebilirdi; 82 seri hazırlandı, 2 seri eksikti, 50 sorunun
+kesiti hazırlandı.
+
+\section{Yöntem}
+Defter, sonradan Colab'a taşınan hattın ilk sürümüdür: seri seçimi, önceki incelemenin güncele
+rijit kaydı, her çekimden 5 kesit, görüntüsüz kontrol koşusu ve görüntülü koşu. Puanlamada soru tipi,
+sekans, cevap dağılımı ve kesin McNemar tabloları üretildi; son bölümde her soru tipinden örnek cevaplar
+gösterildi.
+
+\section{Sonuçlar}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Koşu & $n$ & Mikro doğruluk & Makro doğruluk\\\midrule
+Çoğunluk etiketi & 51 & \%41,2 & \%37,6\\
+MedGemma 2, görüntüsüz & 51 & \%45,1 & \%39,7\\
+MedGemma 2, görüntülü & 50 & \%54,0 & \%53,8\\
+Qwen3-VL-8B, görüntüsüz & 51 & \%52,9 & \%50,1\\
+Qwen3-VL-8B, görüntülü & 50 & \textbf{\%64,0} & \%61,8\\\bottomrule
+\end{tabular}
+\caption{9 çiftlik yerel sonuçlar (Q8\_0, llama.cpp).}
+\end{table}
+
+Bu küçük örneklemde görüntü eklemek iki modele de 9--11 puan kazandırmış görünüyordu. Ancak 50 soruda
+tek bir soru 2 puan oynattığı için bu fark güvenilir değildi. Nitekim 50 çift ve 287 soruyla yapılan
+Colab koşusunda (Defter Raporu 2) görüntünün sıfır-atışta hiçbir etkisi olmadığı görüldü ($p=1{,}0$).
+
+\section{Bu defterden çıkan dersler}
+\begin{itemize}
+  \item Hizalama kalite kontrolündeki eski ``kayma $\leq$ 80\,mm'' kuralı burada 32 serinin yalnızca 21'ini
+        geçirdi; sorunun kuralda olduğu anlaşıldı ve Colab sürümünde NCC tabanlı kontrole geçildi
+        (yerel 55 serinin tamamı geçti).
+  \item MedGemma~2 için ``Label:'' ön-doldurması ve görüntü başına token bütçesi gibi ayarlar burada bulundu
+        ve Colab defterine taşındı.
+  \item 9 çiftlik sonuçlar yanıltıcı olabilir; asıl sonuçlar için büyük örneklem şart.
+  \item Dizüstü bilgisayarda MedGemma ve diğer servisler birlikte çalışınca 30\,GB RAM yetmedi; bu da
+        Colab'a geçiş kararında etkili oldu.
+\end{itemize}
+\end{document}

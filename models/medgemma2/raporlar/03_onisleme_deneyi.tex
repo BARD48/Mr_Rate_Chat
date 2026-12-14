@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{article}
+\input{ortak.tex}
+\title{\textbf{Defter Raporu 3:}\\ \texttt{Colab\_onisleme\_deneyi.ipynb}\\[2pt]\large Görüntüler modele daha iyi nasıl verilir? (Qwen3-VL-8B)}
+\begin{document}
+\maketitle
+
+\begin{ozet}
+\textbf{Ne işe yarar?} Ana defterdeki iki sorunu, görüntünün modele veriliş biçimini değiştirerek
+çözmeye çalışır: (1) eğitimsiz model görüntüye bakmıyor, (2) lezyon tarafı sorularında sistematik
+``sağ'' yanlılığı var. Dört ön işleme varyantı sıfır-atış ve LoRA ile denenir.\\[3pt]
+\textbf{Nerede?} Colab \texttt{1qQmwY2RvGw0RkG69TkEgp5qf6A2T9RYH}; üreten betik \texttt{build\_onisleme.py}.
+Yeni MR okumaz; ana defterin Drive'daki PNG kesitlerinden türetir.\\[3pt]
+\textbf{Durum:} Tamamlandı (10 Aralık 2026). Toplam doğruluk artmadı; nörolojik gösterim lezyon
+tarafı doğruluğunu \%42'den \%64'e çıkardı.
+\end{ozet}
+
+\section{Motivasyon}
+Ana defterde Qwen3-VL-8B görüntülü \%64,1, görüntüsüz \%64,0 aldı ($p=1{,}0$): model kesitlere
+bakmadan soru metninden cevaplıyor. Ayrıca lezyon tarafı sorularında modeller \%76--84 oranında
+``sağ'' diyor, oysa gerçek dağılım \%46 sol, \%30 sağ.
+
+\begin{kavram}{Radyolojik ve nörolojik gösterim}
+Radyolojide kesit hastaya ayak ucundan bakılıyormuş gibi gösterilir; hastanın \emph{sağı}
+görüntünün \emph{solunda} durur. Nörolojik gösterimde hastanın sağı görüntünün sağındadır. Doğal
+fotoğraflarla eğitilmiş modeller radyolojik gösterimi sezgiye aykırı bulabilir; bu da sağ/sol
+karışıklığına yol açar.
+\end{kavram}
+
+\section{Varyantlar}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lp{7cm}p{3.4cm}@{}}\toprule
+Varyant & Modele verilen görüntü & Hedef hata\\\midrule
+\texttt{base} & Ana defterin kesitleri, değişiklik yok & Karşılaştırma tabanı\\
+\texttt{pair} & Her konum için önceki ve güncel kesit yan yana tek görüntü (768$\times$384), ÖNCE/GÜNCEL başlığı, sarı R/L harfleri & 10 ayrı görüntüyü eşleştirememe\\
+\texttt{neuro} & \texttt{pair} + aksiyel/koronal paneller yatay çevrilir (nörolojik gösterim) & Sağ/sol yanlılığı\\
+\texttt{pairdiff} & \texttt{pair} + üçüncü panelde kırmızı değişim haritası & Yeni bulgu, aralık değişimi\\
+\texttt{tam} & \texttt{neuro} + değişim haritası & Hepsi\\\bottomrule
+\end{tabular}
+\caption{Ön işleme varyantları.}
+\end{table}
+
+\paragraph{Değişim haritası nasıl üretiliyor?} Yalnızca hizalı serilerde: önceki kesitin parlaklığı
+en küçük kareler ile güncele eşlenir (güncel $\approx a\cdot{}$önceki${}+b$), kalan mutlak fark
+2 piksel Gauss ile yumuşatılır, kafatası kenarındaki sahte farkları azaltmak için baş maskesi 7 piksel
+daraltılır ve farkların en yüksek \%3'ü güncel kesit üzerine kırmızı bindirilir.
+
+\section{Deney planı}
+Plan koşulardan önce sabitlendi:
+\begin{enumerate}[nosep]
+  \item Dört varyant sıfır-atış, aynı 287 görüntülü soruda; her biri \texttt{base} ile McNemar.
+  \item Kontrol: görüntüsüz LoRA (LoRA kazancının ne kadarı görüntüden geliyor?).
+  \item \texttt{tam} varyantıyla LoRA (önceden seçildi, test sonucuna bakılmadan).
+  \item Sonradan eklenen: \texttt{neuro} varyantıyla LoRA (sıfır-atışta en iyi çıktığı için; keşif amaçlı).
+\end{enumerate}
+LoRA ayarları ana defterle aynı (150 çift, 2 epok, $r=16$, $\alpha=32$, öğrenme oranı $10^{-4}$).
+Koşular Colab T4'te yapıldı; Drive bağlantısı iki kez koptuğu için tam LoRA adım 50'den sürdürüldü.
+
+\section{Sonuçlar}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llcccc@{}}\toprule
+Aşama & Varyant & Doğruluk & $b$ & $c$ & $p$\\\midrule
+\multirow{5}{*}{Sıfır-atış} & \texttt{base} & \%63,8 & --- & --- & ---\\
+ & \texttt{pair} & \%63,8 & 15 & 15 & 1,000\\
+ & \texttt{neuro} & \%65,5 & 22 & 17 & 0,522\\
+ & \texttt{pairdiff} & \%48,4 & 24 & 68 & $<$0,001\\
+ & \texttt{tam} & \%48,8 & 23 & 66 & $<$0,001\\\midrule
+\multirow{4}{*}{LoRA} & görüntülü (ana defter) & \%72,8 & --- & --- & ---\\
+ & görüntüsüz & \%69,3 & 15 & 25 & 0,154\\
+ & \texttt{tam} & \%69,0 & 14 & 25 & 0,108\\
+ & \texttt{neuro} & \%72,5 & 19 & 20 & 1,000\\\bottomrule
+\end{tabular}
+\caption{Genel doğruluk. $b$: yalnız varyantın, $c$: yalnız tabanın doğru bildiği soru. Çoğunluk etiketi \%59,9.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lcccccc@{}}\toprule
+Soru tipi & $n$ & Sıfır-atış & LoRA görüntüsüz & LoRA görüntülü & LoRA \texttt{tam} & LoRA \texttt{neuro}\\\midrule
+Lezyon tarafı & 50 & 42,0 & 48,0 & 58,0 & 60,0 & \textbf{64,0}\\
+Yeni bulgu & 49 & 67,3 & 69,4 & \textbf{71,4} & 55,1 & 57,1\\
+Aralık değişimi & 42 & 47,6 & 64,3 & 69,0 & 69,0 & \textbf{71,4}\\
+Genel özet & 25 & 60,0 & 64,0 & 64,0 & 64,0 & \textbf{72,0}\\\bottomrule
+\end{tabular}
+\caption{Hedeflenen soru tiplerinde doğruluk (\%).}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Koşu & Sol & Sağ & Bilateral\\\midrule
+\textit{Gerçek} & \textit{46} & \textit{30} & \textit{24}\\
+Sıfır-atış görüntülü & 4 & 84 & 12\\
+LoRA görüntüsüz & 0 & 82 & 18\\
+LoRA görüntülü & 32 & 48 & 20\\
+LoRA \texttt{tam} & 56 & 26 & 18\\
+LoRA \texttt{neuro} & 50 & 34 & 16\\\bottomrule
+\end{tabular}
+\caption{Lezyon tarafı sorularında tahmin dağılımı (\%).}
+\end{table}
+
+\section{Yorum}
+\begin{itemize}
+  \item \textbf{Yan yana panel ve R/L harfi} sıfır-atışta etkisiz.
+  \item \textbf{Değişim haritası zararlı:} sıfır-atışta yaklaşık 15 puan düşürüyor. Harita çoğunlukla
+        beyin sıvısı kenarlarındaki küçük kaymaları boyuyor, model bunları gerçek değişiklik sanıyor.
+        LoRA zararı kapatıyor ama yeni bulgu sorularında hâlâ 16 puan geride.
+  \item \textbf{Nörolojik gösterim sağ/sol yanlılığını gideriyor:} \texttt{neuro} LoRA toplamda en iyi
+        modelle aynı (\%72,5) ama lezyon tarafında \%64 ile en iyi; ``sol'' tahmini \%50'ye çıkıyor.
+  \item \textbf{Görüntüsüz LoRA \%69,3:} LoRA kazancının büyük kısmı soru-cevap dağılımını öğrenmekten
+        geliyor; görüntünün LoRA sonrası katkısı yaklaşık 3,5 puan ve anlamlı değil.
+  \item \textbf{Uyarı:} \texttt{neuro} LoRA test sonucuna bakılarak seçildi; bağımsız bir örneklemde
+        doğrulanmalı. Tip düzeyindeki hücreler 25--50 soruya dayanıyor.
+\end{itemize}
+
+\section{Sıradaki adımlar}
+\texttt{neuro} sunumunu ayrı bir örneklemde doğrulamak; değişim haritasını daha iyi bir hizalama
+artığı filtresiyle yeniden denemek; yeni bulgu sorularında \texttt{tam} LoRA'nın hatalarını tek tek
+incelemek.
+\end{document}

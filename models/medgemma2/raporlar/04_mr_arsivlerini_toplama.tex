@@ -1,0 +1,43 @@
+\documentclass[11pt,a4paper]{article}
+\input{ortak.tex}
+\title{\textbf{Defter Raporu 4:}\\ \texttt{colab\_arsivleri\_topla.ipynb}\\[2pt]\large Gereken MR arşivlerini tek dosyada toplama yardımcısı}
+\begin{document}
+\maketitle
+
+\begin{ozet}
+\textbf{Ne işe yarar?} Değerlendirme için gereken 98 MR arşivini Drive'daki \texttt{mri\_sade}
+klasöründen bulup tek bir zip dosyasında (\texttt{bitirme\_98\_arsiv.zip}) toplayan, iki hücrelik
+yardımcı bir defterdir. Amaç, arşivleri tek tek değil tek seferde dizüstü bilgisayara indirmekti.\\[3pt]
+\textbf{Durum:} Kullanılmadı, terk edildi. Aynı gün iş akışı tamamen Colab'a taşındığı için
+arşivleri indirmeye gerek kalmadı.
+\end{ozet}
+
+\section{Arka plan}
+MR görüntüleri ekip arkadaşının Drive'ındaki \texttt{mri\_sade} klasöründe, hasta inceleme başına bir
+zip olarak duruyor (\texttt{batchNN/<inceleme\_kimliği>\_mri\_only.zip}). 8 Aralık'ta değerlendirme
+önce dizüstü bilgisayarda yapılmak istendi. 50 test çiftinin iki incelemesi için 98 arşiv gerekiyordu
+(yaklaşık 10\,GB). Komut satırı araçları (rclone) Google'ın paylaşımlı istemci kotasına takıldı;
+Drive klasör indirmesi ise 51 parça halinde yaklaşık 107\,GB indirdi ama gereken arşivlerin çok azı
+içinden çıktı.
+
+\section{Defterin yaptığı}
+\begin{enumerate}
+  \item Drive'ı bağlar.
+  \item \texttt{mri\_sade} klasörünü kişinin kendi Drive'ında, kısayollarda ve paylaşılan
+        sürücülerde 6 seviye derinliğe kadar arar. Bulamazsa ``Benimle paylaşılanlar'' içinden
+        klasöre ``Drive'ıma kısayol ekle'' yapılmasını ister.
+  \item Kod içine gömülü 98 arşiv yolunu (ör. \texttt{mri\_sade/batch11/CVBN4CWGY3\_mri\_only.zip})
+        sırayla okuyup \texttt{MyDrive/bitirme\_98\_arsiv.zip} dosyasına ekler.
+  \item Kullanıcı bu tek dosyayı indirir ve yerel deftere verir.
+\end{enumerate}
+
+\section{Neden kullanılmadı?}
+Aynı akşam kullanıcının kararıyla bütün iş Colab'a taşındı. Colab, Drive'ı doğrudan bağlayabildiği
+için arşivleri indirmeden okuyabiliyor; ana defter (Defter Raporu 1) 50 test ve 150 eğitim çiftinin
+kesitlerini doğrudan Drive'dan üretti. Böylece bu yardımcıya gerek kalmadı.
+
+\section{Ders}
+Büyük ve paylaşılan tıbbi görüntü verisinde ``veriyi hesaba getirmek'' yerine ``hesabı verinin
+yanına götürmek'' (Colab + Drive) daha hızlı ve güvenilir oldu. Dizüstü bilgisayarda yalnızca 9 çiftlik
+ön deneme yapılabildi (Defter Raporu 5).
+\end{document}
