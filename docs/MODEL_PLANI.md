@@ -16,6 +16,7 @@ Amaç: boylamsal beyin MR soru-cevabında **en sık etiket tabanını açıkça 
 |---|---|---|---|---|
 | Qwen3-VL-8B + LoRA (referans pilot) | [`models/qwen3vl_lora`](../models/qwen3vl_lora) | 1. yol, 2B kesit, ince ayar | **Baha** | Pilot notebook hazır, test edildi |
 | MedGemma 1.5 4B | [`models/medgemma_1_5`](../models/medgemma_1_5) | 1. yol, 2B kesit | **Muhammed** | Starter hazır (model hücresi dolu) |
+| MedGemma 2 E4B + Qwen3-VL-8B (sıfır atış + LoRA) | [`models/medgemma2`](../models/medgemma2) | 1. yol, 2B kesit, ince ayar | **Muhammed** | Colab defterleri ve raporları hazır |
 | NeuroVFM-LLM | [`models/neurovfm_llm`](../models/neurovfm_llm) | 2. yol, 3B, çalışma başına bulgu | **Murat** | Starter hazır (model API'si doğrulanmalı) |
 | AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **İbrahim** | Sıfır atış bitti (val + test, tabanın altında) |
 | BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Starter hazır (checkpoint erişimi doğrulanmalı) |

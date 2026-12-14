@@ -15,6 +15,7 @@
 # Model klasörleri
 /models/qwen3vl_lora/       @BARD48
 /models/braindiff/          @demiraay
+/models/medgemma2/          @ekinciimuhammed
 
 # TODO: GitHub kullanıcı adları öğrenilince ilgili satırın yorumunu kaldır.
 # /models/medgemma_1_5/     @<muhammed-github-adi>
