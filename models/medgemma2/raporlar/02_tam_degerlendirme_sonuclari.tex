@@ -1,0 +1,113 @@
+\documentclass[11pt,a4paper]{article}
+\input{ortak.tex}
+\title{\textbf{Defter Raporu 2:}\\ Ana defterin çıktılı kopyası (gece koşusu, 9 Aralık 07:22)\\[2pt]\large Sonuçlar ve hata analizi}
+\begin{document}
+\maketitle
+
+\begin{ozet}
+\textbf{Ne işe yarar?} Defter Raporu 1'de anlatılan ana defterin, tam koşu bittikten sonra bütün
+hücre çıktılarıyla kaydedilmiş kopyasıdır (Colab'da ``Gece koşusu 07:22 kopyası''). Kod aynı; bu
+rapor çıktıların ne söylediğini anlatır.\\[3pt]
+\textbf{Ana sonuç:} LoRA sonrası Qwen3-VL-8B \%72,8, MedGemma~2~E4B \%72,1; çoğunluk tabanı \%60,2.
+Eğitimsiz modeller görüntüyü kullanmıyor. En zayıf soru tipi lezyon tarafı.\\[3pt]
+\textbf{Ortam:} Colab L4 GPU, \texttt{transformers} 5.27, \texttt{peft} 0.22, \texttt{torch} 2.14.
+\end{ozet}
+
+\section{Örneklem ve kesit hazırlığı}
+Test: 50 çift, 289 puanlanan soru. Eğitim: 150 çift, 448 soru. Toplam 737 soru için 1.218 seri
+işlendi, 11 seri arşivde bulunamadı. Test sorularının tip dağılımı: stabilite 60, yeni bulgu 50,
+lezyon tarafı 50, aralık değişimi 42, genel özet 25, cerrahi durum 16, rezolüsyon 13,
+kontrastlanma 12, ölçüm değişimi 11, komplikasyon 10. İki soruda kesit hazırlanamadığından
+görüntülü koşular 287 soru üzerindedir.
+
+\section{Genel sonuçlar}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Koşu & $n$ & Mikro doğruluk & Makro doğruluk\\\midrule
+Çoğunluk etiketi & 289 & \%60,2 & \%56,5\\
+MedGemma 2, görüntüsüz & 289 & \%61,2 & \%58,9\\
+MedGemma 2, görüntülü & 287 & \%61,3 & \%59,6\\
+MedGemma 2 + LoRA & 287 & \%72,1 & \%71,0\\
+Qwen3-VL-8B, görüntüsüz & 289 & \%64,0 & \%62,9\\
+Qwen3-VL-8B, görüntülü & 287 & \%64,1 & \%61,6\\
+Qwen3-VL-8B + LoRA & 287 & \textbf{\%72,8} & \%70,7\\\bottomrule
+\end{tabular}
+\caption{Özet. Mikro: tüm sorular; makro: soru tiplerinin ortalaması. Hiçbir cevap ayrıştırılamaz çıkmadı.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llccc@{}}\toprule
+A & B & $b$ & $c$ & $p$\\\midrule
+MedGemma 2 görüntülü & MedGemma 2 görüntüsüz & 29 & 28 & 1,000\\
+Qwen görüntülü & Qwen görüntüsüz & 18 & 17 & 1,000\\
+MedGemma 2 + LoRA & MedGemma 2 görüntülü & 64 & 33 & 0,002\\
+Qwen + LoRA & Qwen görüntülü & 53 & 28 & 0,007\\
+MedGemma 2 görüntülü & Qwen görüntülü & 37 & 45 & 0,440\\
+MedGemma 2 + LoRA & Qwen + LoRA & 22 & 24 & 0,883\\\bottomrule
+\end{tabular}
+\caption{Kesin McNemar. $b$: yalnız A'nın, $c$: yalnız B'nin doğru bildiği soru sayısı.}
+\end{table}
+
+\noindent\textbf{Yorum:} Görüntü vermek eğitimsiz modellerde hiçbir şey değiştirmiyor ($p=1{,}0$).
+LoRA her iki modelde anlamlı kazanç sağlıyor. İki LoRA modeli eşdeğer. Qwen + LoRA, pilottaki
+\%72,7 ile tutarlı.
+
+\section{Soru tipi ve sekansa göre}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{@{}lccccccc@{}}\toprule
+ & & & \multicolumn{2}{c}{MedGemma 2} & \multicolumn{2}{c}{Qwen3-VL-8B}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Soru tipi & $n$ & Çoğunluk & görüntülü & LoRA & görüntülü & LoRA\\\midrule
+Stabilite & 60 & 100 & 98,3 & 98,3 & 100 & 100\\
+Yeni bulgu & 50 & 66,0 & 49,0 & 77,6 & 67,3 & 71,4\\
+Lezyon tarafı & 50 & 46,0 & 54,0 & 46,0 & 42,0 & 58,0\\
+Aralık değişimi & 42 & 33,3 & 40,5 & 73,8 & 50,0 & 69,0\\
+Genel özet & 25 & 56,0 & 56,0 & 60,0 & 60,0 & 64,0\\
+Cerrahi durum & 16 & 6,2 & 43,8 & 37,5 & 25,0 & 31,2\\
+Rezolüsyon & 13 & 46,2 & 38,5 & 69,2 & 69,2 & 69,2\\
+Kontrastlanma & 12 & 50,0 & 58,3 & 58,3 & 50,0 & 75,0\\
+Ölçüm değişimi & 11 & 90,9 & 90,9 & 100 & 63,6 & 90,9\\
+Komplikasyon & 10 & 70,0 & 66,7 & 88,9 & 88,9 & 77,8\\\bottomrule
+\end{tabular}
+\caption{Soru tipine göre doğruluk (\%). 20'den az sorulu tipler tek başına yorumlanmamalı.}
+\end{table}
+
+Sekansa göre en zayıf grup kontrastlı T1'dir (70 soru): LoRA sonrası MedGemma \%61,4, Qwen \%60,0.
+FLAIR (75 soru) ve T2'de (102 soru) LoRA modelleri \%77--81 aralığındadır.
+
+\section{Hata analizi}
+\subsection*{Hizalama}
+602 serinin 595'i hizalandı (eğitimde 418/418, testte 177/184). NCC ortancası 0,451'den 0,905'e
+çıktı; ortanca düzeltme 6,0$^\circ$ dönme ve 23\,mm kaydırma. NCC bandına göre doğruluk artıyor
+(Qwen + LoRA: $<0{,}80$ bandında \%63,5, $\geq0{,}90$ bandında \%79,1), ancak görüntüsüz kontrol de
+aynı ölçüde artıyor (\%47,6 $\rightarrow$ \%72,5). Yani düşük NCC'li sorular zaten zor sorular;
+hata hizalamadan kaynaklanmıyor.
+
+\subsection*{Lezyon boyutu}
+66 soru 1\,cm'den küçük, 21 soru 1\,cm ve üzeri lezyonla ilgili; 202 soruda boyut geçmiyor. Küçük
+lezyonlu sorularda LoRA sonrası doğruluk MedGemma \%62,1, Qwen \%65,2; boyutu belirtilmeyenlerde
+\%78,0 ve \%77,0. Küçük lezyonlar 5 kesitin arasında kalıyor olabilir.
+
+\subsection*{Etiket yanlılığı}
+\begin{itemize}
+  \item \textbf{Yeni bulgu:} eğitimsiz Qwen sorulara \%94 ``hayır'' diyor (gerçek \%66); LoRA sonrası \%41.
+  \item \textbf{Lezyon tarafı:} gerçek dağılım \%46 sol, \%30 sağ, \%24 bilateral. Eğitimsiz Qwen \%84,
+        Qwen + LoRA \%48, MedGemma + LoRA \%76 ``sağ'' diyor. LoRA bu yanlılığı gidermiyor.
+  \item \textbf{Aralık değişimi:} eğitimsiz MedGemma \%79 ``değişmedi'' diyor (gerçek \%31); LoRA bunu düzeltiyor.
+\end{itemize}
+
+\subsection*{Görüntünün etkisi}
+Görüntüsüzden görüntülüye geçişte MedGemma'da lezyon tarafı sorularında 15 soru düzeldi, 11 soru
+bozuldu; yeni bulgu sorularında ise 3 düzeldi, 11 bozuldu. Qwen'de değişimler her tipte $\pm3$ soru
+içinde kaldı.
+
+\subsection*{Herkesin yanıldığı sorular}
+287 sorunun 28'inde bütün görüntülü koşular yanıldı (aralık değişimi 7, genel özet 7, lezyon tarafı
+4, cerrahi durum 4). Bunların ortalama NCC'si düşük değil; sebep çoğunlukla etiket ya da kesit
+seçimi. Örnek: bilateral intraventriküler kanama sorusunda üç model ``sağ'' dedi.
+
+\section{Sonuç}
+Ana hat çalışıyor ve sonuçlar pilotla tutarlı. Kazanç LoRA'dan geliyor; eğitimsiz modeller görüntüyü
+kullanmıyor. Sıradaki deney (Defter Raporu 3), görüntünün sunuluş biçimini değiştirerek bunu
+düzeltmeye çalışıyor.
+\end{document}
