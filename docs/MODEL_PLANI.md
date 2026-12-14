@@ -19,7 +19,7 @@ Amaç: boylamsal beyin MR soru-cevabında **en sık etiket tabanını açıkça 
 | MedGemma 2 E4B + Qwen3-VL-8B (sıfır atış + LoRA) | [`models/medgemma2`](../models/medgemma2) | 1. yol, 2B kesit, ince ayar | **Muhammed** | Colab defterleri ve raporları hazır |
 | NeuroVFM-LLM | [`models/neurovfm_llm`](../models/neurovfm_llm) | 2. yol, 3B, çalışma başına bulgu | **Murat** | Starter hazır (model API'si doğrulanmalı) |
 | AutoRG-Brain | [`models/autorg_brain`](../models/autorg_brain) | 2. yol, çok sekanslı 3B, bölgesel rapor | **İbrahim** | Sıfır atış bitti (val + test, tabanın altında) |
-| BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Starter hazır (checkpoint erişimi doğrulanmalı) |
+| BrainDiff | [`models/braindiff`](../models/braindiff) | 2. yol, çift için değişim raporu | **Yusuf Demiray** | Model hücresi yazıldı (girdi: Drive arşivleri, HD-BET + ANTs ile şablon uzayına); Colab'da gerçek modelle henüz çalıştırılmadı |
 | Qwen3.8-27B + radyoloji LoRA'sı (Medico) | [`models/qwen38_radiology`](../models/qwen38_radiology) | 1. yol, 2B kesit | **İbrahim** | Sıfır atış bitti (val + test, adaptör kapalı; tabanın üstünde) |
 | M3D-LaMed | [`models/m3d_lamed`](../models/m3d_lamed) | 1. yol, 3B hacim | boşta | Starter hazır (model hücresi doldurulacak) |
 | PIRTA | [`models/pirta`](../models/pirta) | 2. yol, retrieval destekli rapor | boşta | Starter hazır (model hücresi doldurulacak) |
@@ -47,7 +47,7 @@ Kaynak: literatür raporu (18.11.2026). Erişim koşulları değişebilir; başl
 | MedGemma 1.5 4B | https://huggingface.co/google/medgemma-1.5-4b-it | Kapılı (HF koşulları + `HF_TOKEN`) | 2B/3B tıbbi görüntü + metin; 4B, T4'te bile çalışır. Kesitler ayrı görüntüler olarak verilir. |
 | NeuroVFM-LLM | https://huggingface.co/mlinslab/neurovfm-llm · https://github.com/MLNeurosurg/neurovfm | Koşullu ağırlıklar | 3B ViT + Qwen3-14B; tek çalışmadan bulgu üretir. 270 bin+ MR/CT ile eğitilmiş. Büyük; A100 önerilir. |
 | AutoRG-Brain | https://github.com/ljy19970415/AutoRG-Brain | Kod/model bağlantıları depoda | Anomali segmentasyonu + bölgesel/global rapor; IEEE JBHI 2026 |
-| BrainDiff | https://github.com/jhuldr/BrainDiff · arXiv:2609.00593 | Kod açık; checkpoint indirilebilirliği doğrulanmalı | Doğrudan boylamsal (interval-change) rapor; araştırma sorumuza en yakın. NeuroVFM temel ağırlıklarına bağlı. |
+| BrainDiff | https://github.com/jhuldr/BrainDiff · https://huggingface.co/kkpatel25/BrainDiff · arXiv:2609.00593 | Kod ve checkpoint açık (MIT); NeuroVFM kodlayıcısı ve Qwen3-14B tabanı kapılı (`mlinslab/neurovfm-encoder`, `mlinslab/neurovfm-llm`) | Doğrudan boylamsal (interval-change) rapor; araştırma sorumuza en yakın. Şablon uzayında, kafatası çıkarılmış T1, kontrastlı T1, T2 ve FLAIR ister (Drive arşivlerinden HD-BET + ANTs ile üretilir); A100 gerekir. MR-RATE çiftleriyle de eğitilmiş: bizim val/test ile örtüşme doğrulanmalı. |
 | M3D-LaMed | https://github.com/BAAI-DCAI/M3D | Açık | Genel 3B tıbbi VLM; beyin MR'ına aktarımı doğrulanmalı |
 | PIRTA | https://github.com/jhlee0619/PIRTA | Kod açık | Retrieval destekli 3B beyin MR raporu (MICCAI 2026). Retrieval havuzu yalnızca train olmalı. |
 | Brainfound | https://doi.org/10.1016/j.patter.2026.101538 | Doğrulanmalı | Beyin CT/MR çok görevli temel model |
