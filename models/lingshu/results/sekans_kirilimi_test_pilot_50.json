@@ -1,0 +1,252 @@
+{
+ "gereken_sekans": {
+  "T1c": {
+   "n": 123,
+   "sifir_atis": 0.4715,
+   "lora": 0.5854,
+   "taban": 0.4797
+  },
+  "T2": {
+   "n": 78,
+   "sifir_atis": 0.5897,
+   "lora": 0.7436,
+   "taban": 0.6154
+  },
+  "FLAIR": {
+   "n": 52,
+   "sifir_atis": 0.8077,
+   "lora": 0.8462,
+   "taban": 0.6346
+  },
+  "multiple": {
+   "n": 16,
+   "sifir_atis": 0.625,
+   "lora": 0.875,
+   "taban": 0.625
+  },
+  "SWI": {
+   "n": 11,
+   "sifir_atis": 0.7273,
+   "lora": 0.9091,
+   "taban": 0.6364
+  },
+  "T1pre": {
+   "n": 9,
+   "sifir_atis": 0.5556,
+   "lora": 0.8889,
+   "taban": 0.5556
+  }
+ },
+ "gosterilen_seriler": {
+  "t2w-raw-axi": {
+   "n": 50,
+   "sifir_atis": 0.6,
+   "lora": 0.74,
+   "taban": 0.6
+  },
+  "t1w-raw-axi-2 + t1w-raw-cor-2": {
+   "n": 37,
+   "sifir_atis": 0.5405,
+   "lora": 0.7027,
+   "taban": 0.4324
+  },
+  "t1w-raw-axi-2 + t1w-raw-sag-2": {
+   "n": 34,
+   "sifir_atis": 0.5,
+   "lora": 0.4412,
+   "taban": 0.5
+  },
+  "t1w-raw-sag-2": {
+   "n": 27,
+   "sifir_atis": 0.3704,
+   "lora": 0.5926,
+   "taban": 0.6296
+  },
+  "flair-raw-axi": {
+   "n": 24,
+   "sifir_atis": 0.7917,
+   "lora": 0.7917,
+   "taban": 0.6667
+  },
+  "flair-raw-axi + t2w-raw-axi": {
+   "n": 17,
+   "sifir_atis": 0.8235,
+   "lora": 1.0,
+   "taban": 0.7059
+  },
+  "flair-raw-axi + flair-raw-cor": {
+   "n": 14,
+   "sifir_atis": 0.7143,
+   "lora": 0.7857,
+   "taban": 0.3571
+  },
+  "flair-raw-sag + t2w-raw-axi": {
+   "n": 12,
+   "sifir_atis": 0.6667,
+   "lora": 0.75,
+   "taban": 0.75
+  },
+  "t1w-raw-sag-2 + t2w-raw-axi": {
+   "n": 10,
+   "sifir_atis": 0.3,
+   "lora": 0.6,
+   "taban": 0.2
+  },
+  "swi-raw-axi": {
+   "n": 7,
+   "sifir_atis": 0.7143,
+   "lora": 0.8571,
+   "taban": 0.5714
+  },
+  "flair-raw-axi + flair-raw-sag": {
+   "n": 6,
+   "sifir_atis": 0.6667,
+   "lora": 0.8333,
+   "taban": 0.5
+  },
+  "t1w-raw-axi-2 + t1w-raw-axi-3": {
+   "n": 5,
+   "sifir_atis": 1.0,
+   "lora": 0.6,
+   "taban": 0.4
+  },
+  "t1w-raw-sag + t1w-raw-sag-2": {
+   "n": 5,
+   "sifir_atis": 0.2,
+   "lora": 0.6,
+   "taban": 0.6
+  },
+  "flair-raw-axi + t1w-raw-axi-2": {
+   "n": 4,
+   "sifir_atis": 0.0,
+   "lora": 0.25,
+   "taban": 0.0
+  },
+  "t1w-raw-axi + t1w-raw-axi-2": {
+   "n": 4,
+   "sifir_atis": 0.5,
+   "lora": 1.0,
+   "taban": 0.75
+  },
+  "flair-raw-axi + t1w-raw-axi": {
+   "n": 4,
+   "sifir_atis": 0.5,
+   "lora": 1.0,
+   "taban": 0.5
+  },
+  "t1w-raw-axi-2": {
+   "n": 4,
+   "sifir_atis": 0.5,
+   "lora": 0.75,
+   "taban": 0.5
+  },
+  "t1w-raw-axi-2 + t2w-raw-axi": {
+   "n": 4,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 1.0
+  },
+  "t2w-raw-cor + t2w-raw-obl": {
+   "n": 3,
+   "sifir_atis": 0.6667,
+   "lora": 0.6667,
+   "taban": 0.6667
+  },
+  "t2w-raw-axi + t2w-raw-cor": {
+   "n": 3,
+   "sifir_atis": 0.0,
+   "lora": 0.3333,
+   "taban": 0.6667
+  },
+  "swi-raw-axi + swi-raw-axi-2": {
+   "n": 2,
+   "sifir_atis": 0.5,
+   "lora": 1.0,
+   "taban": 0.5
+  },
+  "flair-raw-cor + flair-raw-obl": {
+   "n": 2,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 1.0
+  },
+  "t1w-raw-axi": {
+   "n": 2,
+   "sifir_atis": 0.5,
+   "lora": 1.0,
+   "taban": 0.5
+  },
+  "t1w-raw-axi + t2w-raw-axi": {
+   "n": 2,
+   "sifir_atis": 0.5,
+   "lora": 0.5,
+   "taban": 1.0
+  },
+  "t1w-raw-sag": {
+   "n": 2,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 0.5
+  },
+  "swi-raw-axi + t2w-raw-axi": {
+   "n": 1,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 1.0
+  },
+  "flair-raw-axi + t1w-raw-sag": {
+   "n": 1,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 1.0
+  },
+  "t1w-raw-sag-2 + t1w-raw-sag-3": {
+   "n": 1,
+   "sifir_atis": 0.0,
+   "lora": 1.0,
+   "taban": 1.0
+  },
+  "t1w-raw-axi + t1w-raw-sag": {
+   "n": 1,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 0.0
+  },
+  "flair-raw-sag + t1w-raw-sag-2": {
+   "n": 1,
+   "sifir_atis": 1.0,
+   "lora": 1.0,
+   "taban": 1.0
+  }
+ },
+ "kontrast_denetimi": {
+  "kontrast sorusu değil": {
+   "n": 166,
+   "sifir_atis": 0.6687,
+   "lora": 0.8072,
+   "taban": 0.6205
+  },
+  "T1c sorusu: -N ekli T1 gösterildi": {
+   "n": 123,
+   "sifir_atis": 0.4715,
+   "lora": 0.5854,
+   "taban": 0.4797
+  }
+ },
+ "sekans_kaynagi": {
+  "writer": {
+   "n": 289,
+   "sifir_atis": 0.5848,
+   "lora": 0.7128,
+   "taban": 0.5606
+  }
+ },
+ "hizalama": {
+  "hizalı": {
+   "n": 289,
+   "sifir_atis": 0.5848,
+   "lora": 0.7128,
+   "taban": 0.5606
+  }
+ }
+}

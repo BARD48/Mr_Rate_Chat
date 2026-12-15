@@ -13,9 +13,11 @@ Bu dosya `python scripts/update_leaderboard.py` ile üretilir; elle düzenleme. 
 
 | # | Model | Sahip | Koşu | Makro | Mikro | Tabanı geçti mi (makro) | Ayrıştırılamayan | Tarih |
 |---:|---|---|---|---:|---:|---|---:|---|
-| 1 | qwen3vl_lora | baha | [lora150_testpilot](../models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json) | 0.689 | 0.727 | ✅ | 0.0% | 2026-11-19 |
-| 2 | qwen3vl_lora | baha | [zeroshot_testpilot](../models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json) | 0.654 | 0.657 | ✅ | 0.0% | 2026-11-18 |
-| 3 | qwen38_radiology | ibrahim | [base_testpilot](../models/qwen38_radiology/results/ibrahim_base_testpilot/metrics.json) | 0.585 | 0.654 | ✅ | 0.0% | 2026-12-11 |
+| 1 | lingshu | yusuf_demiray | [lora_Lingshu-7B_4bit_align1_trainhard_train_pilot_150_2ep_lr0.0001_testpilot](../models/lingshu/results/yusuf_demiray_lora_Lingshu-7B_4bit_align1_trainhard_train_pilot_150_2ep_lr0.0001_testpilot/metrics.json) | 0.690 | 0.713 | ✅ | 0.0% | 2026-12-15 |
+| 2 | qwen3vl_lora | baha | [lora150_testpilot](../models/qwen3vl_lora/results/baha_lora150_testpilot/metrics.json) | 0.689 | 0.727 | ✅ | 0.0% | 2026-11-19 |
+| 3 | qwen3vl_lora | baha | [zeroshot_testpilot](../models/qwen3vl_lora/results/baha_zeroshot_testpilot/metrics.json) | 0.654 | 0.657 | ✅ | 0.0% | 2026-11-18 |
+| 4 | qwen38_radiology | ibrahim | [base_testpilot](../models/qwen38_radiology/results/ibrahim_base_testpilot/metrics.json) | 0.585 | 0.654 | ✅ | 0.0% | 2026-12-11 |
+| 5 | lingshu | yusuf_demiray | [zeroshot_Lingshu-7B_4bit_align1_testpilot](../models/lingshu/results/yusuf_demiray_zeroshot_Lingshu-7B_4bit_align1_testpilot/metrics.json) | 0.579 | 0.585 | ✅ | 0.0% | 2026-12-14 |
 
 ## val_mini_50 (val, 294 soru) · taban mikro 0.5544 / makro 0.5347
 

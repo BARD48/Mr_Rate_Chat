@@ -8,7 +8,7 @@
 | **Erişim** | Açık (MIT); Hugging Face anahtarı gerekmez. Ağırlıklar 16,6 GB |
 | **GPU** | Sıfır atış: L4 yeter (tepe bellek ~7 GB). LoRA eğitimi: A100 (40 GB); L4'e sığmadı. Model her ikisinde de 4-bit yüklenir |
 | **Notebook** | [`lora_colab.ipynb`](lora_colab.ipynb) |
-| **Durum (15.12.2026)** | Sıfır atış ölçüldü: mikro 0,585 / makro 0,579 (`test_pilot_50`). **LoRA eğitimi henüz yapılmadı**: L4'te belleğe sığmadı, A100 ile denenecek |
+| **Durum (15.12.2026)** | İki ölçüm de tamam (`test_pilot_50`, 289 soru). Sıfır atış: mikro 0,585 / makro 0,579. **LoRA: mikro 0,713 / makro 0,690** (A100'de eğitildi) |
 
 ## Neden bu model
 
@@ -36,7 +36,7 @@ Karşılaştırmanın adil olması için notebook, Qwen3-VL pilotunun **aynı ç
 3. Colab koparsa baştan **Run all**: kesitler, tahminler ve eğitim kaldığı yerden devam eder.
 4. İki `metrics.json` dosyasını `results/<sahip>_<koşu>/` altına ekle, `python scripts/update_leaderboard.py` çalıştır, PR aç.
 
-Ölçülen süreler (L4): kesit hazırlığı 46 dakika (707 çift-seri), model yükleme 1,5 dakika, sıfır atış ölçümü 13 dakika (289 soru). Eğitim süresi henüz ölçülmedi; Qwen3-VL pilotunda L4'te yaklaşık 3 saatti.
+Ölçülen süreler: kesit hazırlığı 46 dakika (L4, 707 çift-seri), model yükleme 1,5 dakika, sıfır atış ölçümü 13 dakika (L4, 289 soru). LoRA eğitimi A100'de 2 saat 38 dakika (172 adım, adım başına ~55 saniye), eğitim sonrası ölçüm 32 dakika. Kesitler hazırken A100 oturumu baştan sona 3,6 saat sürdü (yaklaşık 34 Colab birimi).
 
 ## Sınananlar ve sınanmayanlar
 
@@ -52,9 +52,14 @@ Karşılaştırmanın adil olması için notebook, Qwen3-VL pilotunun **aynı ç
 - Sıfır atış: 289 sorunun hepsi cevaplandı ve etikete çevrildi (eksik tahmin 0). Model cevabı çoğunlukla `Label:` yazmadan kısaca veriyor ("Stable.", "Increased."); ortak ayrıştırıcı bunları etikete çeviriyor.
 - **LoRA eğitimi L4'e sığmadı.** İlk adımda bellek yetmedi: 18,2 GB kullanılırken 2,4 GB daha istendi (GPU 22 GB). Lingshu'da bir kesit ~211 jeton tutuyor, bir eğitim örneği ~4.200 jeton.
 
-**Henüz doğrulanmadı:**
-- LoRA eğitiminin A100'de belleğe sığması ve süresi.
-- Eğitim sonrası sonuç.
+**Gerçek koşu (15.12.2026, Colab A100, 4-bit):**
+- LoRA eğitimi belleğe sığdı: en uzun örnek 4.291 jeton (ortalama 3.435), tek ileri-geri geçişte tepe bellek 21,8 GB (GPU 42 GB). L4'ün 22 GB'ı bu yüzden yetmedi.
+- 172 adım, 2 epoch. Eğitim kaybı 2,14'ten 1,0 civarına indi (son kayıt 1,02; Qwen3-VL pilotunda 0,97).
+- Eğitim sonrası ölçüm: 289 sorunun hepsi etikete çevrildi (eksik tahmin 0).
+
+**Henüz yapılmadı:**
+- Qwen3-VL ile aynı sorularda eşleştirilmiş McNemar testi (iki modelin tahmin dosyaları Drive'da).
+- Beş sekanslı girdiyle (`baha/bes-sekans` dalı) tekrar.
 
 ## Bilinen sınırlar
 
@@ -65,35 +70,64 @@ Karşılaştırmanın adil olması için notebook, Qwen3-VL pilotunun **aynı ç
 
 ## Sonuçlar
 
-**Sıfır atış (15.12.2026, `test_pilot_50`, 289 soru; `metrics.json` Drive'da, repoya henüz eklenmedi):**
+`test_pilot_50`, 289 soru, 15.12.2026. Girdi: soruya göre seçilen en çok 2 seri × 5 kesit × 2 çalışma, rijit hizalı, 384 px.
 
-| | Mikro | Makro |
-|---|---:|---:|
-| Lingshu-7B, sıfır atış | 0,585 | 0,579 |
-| Qwen3-VL-8B, sıfır atış (pilot) | 0,657 | 0,654 |
-| En sık etiket tabanı | 0,561 | 0,524 |
-
-Lingshu eğitimsizken tabanın biraz üstünde, genel amaçlı Qwen3-VL'in yaklaşık 7 puan altında. 289 soruda birkaç puanlık farklar tek başına anlamlı sayılmamalı; iki modelin farkı için eşleştirilmiş test yapılmadı.
-
-| Soru türü | n | Lingshu | Taban |
+| | Mikro | Makro | Doğru |
 |---|---:|---:|---:|
-| lesion_location | 54 | 0,407 | 0,463 |
-| stability | 52 | 0,923 | 1,000 |
-| new_finding | 49 | 0,551 | 0,510 |
-| interval_change | 39 | 0,513 | 0,282 |
-| overall_summary | 29 | 0,552 | 0,517 |
-| enhancement_pattern | 17 | 0,294 | 0,471 |
-| complication | 15 | 0,933 | 0,867 |
-| measurement_change | 12 | 0,667 | 0,500 |
-| resolution | 10 | 0,400 | 0,400 |
-| surgical_status | 8 | 0,125 | 0,000 |
-| treatment_response | 4 | 1,000 | 0,750 |
+| **Lingshu-7B + LoRA** | **0,713** | **0,690** | 206 / 289 |
+| Lingshu-7B, sıfır atış | 0,585 | 0,579 | 169 / 289 |
+| Qwen3-VL-8B + LoRA (pilot) | 0,727 | 0,689 | 210 / 289 |
+| Qwen3-VL-8B, sıfır atış (pilot) | 0,657 | 0,654 | 190 / 289 |
+| En sık etiket tabanı | 0,561 | 0,524 | 162 / 289 |
 
-Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında. Tabloya bir satır ekle (kurallar: [docs/DENEY_PROTOKOLU.md](../../docs/DENEY_PROTOKOLU.md)).
+- **Eğitimsizken** Lingshu tabanın biraz üstünde ve genel amaçlı Qwen3-VL'in yaklaşık 7 puan altında.
+- **LoRA'dan sonra** fark kapanıyor: mikroda 4 soru geride, makroda aynı. Lingshu eğitimle 37 soru kazandı (Qwen3-VL 20).
+- Bu örneklemde tıbbi ön eğitim bir üstünlük sağlamadı: eğitimsizken geride, eğitimden sonra başa baş. 289 soruda birkaç puanlık fark tek başına anlamlı sayılmamalı; eşleştirilmiş test yapılmadı.
+
+### Soru türüne göre
+
+| Soru türü | n | Lingshu sıfır atış | Lingshu LoRA | Qwen3-VL LoRA | Taban |
+|---|---:|---:|---:|---:|---:|
+| lesion_location | 54 | 0,407 | 0,519 | 0,519 | 0,463 |
+| stability | 52 | 0,923 | 1,000 | 1,000 | 1,000 |
+| new_finding | 49 | 0,551 | 0,755 | 0,816 | 0,510 |
+| interval_change | 39 | 0,513 | 0,641 | 0,667 | 0,282 |
+| overall_summary | 29 | 0,552 | 0,655 | 0,586 | 0,517 |
+| enhancement_pattern | 17 | 0,294 | 0,588 | 0,647 | 0,471 |
+| complication | 15 | 0,933 | 1,000 | 1,000 | 0,867 |
+| measurement_change | 12 | 0,667 | 0,583 | 0,667 | 0,500 |
+| resolution | 10 | 0,400 | 0,600 | 0,800 | 0,400 |
+| surgical_status | 8 | 0,125 | 0,500 | 0,375 | 0,000 |
+| treatment_response | 4 | 1,000 | 0,750 | 0,500 | 0,750 |
+
+`stability` ve `complication` türlerinde taban zaten çok yüksek (tek etiket baskın); bu türlerdeki tam puan modelin görüntüyü okuduğunu göstermez.
+
+### Sekansa göre
+
+Sorunun gerektirdiği sekans (`sequence_focus`). Bu örneklemdeki 289 sorunun hepsinde sekans etiketi soruyu yazan modelden geliyor (`sequence_source = writer`); raporda açıkça yazan yok. Ayrıntı: [`results/sekans_kirilimi_test_pilot_50.json`](results/sekans_kirilimi_test_pilot_50.json).
+
+| Gereken sekans | n | Sıfır atış | LoRA | Taban |
+|---|---:|---:|---:|---:|
+| T1c (kontrastlı T1) | 123 | 0,471 | 0,585 | 0,480 |
+| T2 | 78 | 0,590 | 0,744 | 0,615 |
+| FLAIR | 52 | 0,808 | 0,846 | 0,635 |
+| multiple | 16 | 0,625 | 0,875 | 0,625 |
+| SWI | 11 | 0,727 | 0,909 | 0,636 |
+| T1pre | 9 | 0,556 | 0,889 | 0,556 |
+
+- **En zayıf grup kontrastlı T1** ve soruların %43'ü bu grupta. Kontrast gerektirmeyen 166 soruda LoRA 0,807 (taban 0,621); 123 T1c sorusunda 0,585 (taban 0,480).
+- 123 T1c sorusunun hepsinde modele adı `-N` ile biten bir T1 serisi gösterildi. Bu ek, kontrast için kullanılan **sezgisel** işarettir; serinin gerçekten kontrastlı olduğu doğrulanmadı. T1c'deki düşük başarının bir kısmı buradan geliyor olabilir.
+- Sagital serisi olan sorularda (100 soru) LoRA 0,600, yalnız aksiyel serilerle sorulanlarda (130 soru) 0,800. Bu iki grup sekans bakımından da farklı olduğu için fark yalnızca düzleme bağlanamaz.
+- Küçük gruplar (SWI 11, T1pre 9 soru) yalnızca yön gösterir.
+
+### Koşular
+
+Her koşunun `metrics.json` dosyası `results/<sahip>_<koşu>/` altında (kurallar: [docs/DENEY_PROTOKOLU.md](../../docs/DENEY_PROTOKOLU.md)).
 
 | Koşu | Örneklem | Sıfır atış / ince ayar | Girdi (seri × kesit, hizalı?, 2B/3B) | Makro | Mikro | Taban (mikro / makro) | Ayrıştırılamayan | GPU / süre | Not |
 |---|---|---|---|---:|---:|---|---:|---|---|
-| | | | | | | | | | |
+| [zeroshot](results/yusuf_demiray_zeroshot_Lingshu-7B_4bit_align1_testpilot/metrics.json) | `test_pilot_50` | Sıfır atış | 2 × 5, hizalı, 2B | 0,579 | 0,585 | 0,561 / 0,524 | %0,0 | L4 / 13 dk | 4-bit |
+| [lora](results/yusuf_demiray_lora_Lingshu-7B_4bit_align1_trainhard_train_pilot_150_2ep_lr0.0001_testpilot/metrics.json) | `test_pilot_50` | LoRA, `train_pilot_150`, 2 epoch | 2 × 5, hizalı, 2B | 0,690 | 0,713 | 0,561 / 0,524 | %0,0 | A100 / eğitim 2 sa 38 dk, ölçüm 32 dk | 4-bit, r=16 |
 
 ## Notlar
 

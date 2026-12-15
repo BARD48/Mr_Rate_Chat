@@ -1,0 +1,102 @@
+{
+ "model": "lingshu",
+ "owner": "yusuf_demiray",
+ "run": "lora_Lingshu-7B_4bit_align1_trainhard_train_pilot_150_2ep_lr0.0001_testpilot",
+ "split": "test",
+ "sample": "test_pilot_50",
+ "date": "2026-12-15",
+ "config": {
+  "sample": "test_pilot_50",
+  "split": "test",
+  "align": true,
+  "slices": 5,
+  "img_size": 384,
+  "max_series": 2,
+  "model_id": "lingshu-medical-mllm/Lingshu-7B",
+  "use_4bit": true,
+  "adapter": "/content/drive/MyDrive/Bitirme Projesi/mrvqa_runs/lingshu/yusuf_demiray_train_Lingshu-7B_4bit_align1_trainhard_train_pilot_150_2ep_lr0.0001/adapter",
+  "train_sample": "train_pilot_150",
+  "train_source": "trainhard",
+  "epochs": 2,
+  "lr": 0.0001
+ },
+ "result": {
+  "n": 289,
+  "micro": 0.7128,
+  "macro": 0.6901,
+  "missing": 0,
+  "per_type": {
+   "measurement_change": {
+    "correct": 7,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.5833
+   },
+   "lesion_location": {
+    "correct": 28,
+    "n": 54,
+    "missing": 0,
+    "accuracy": 0.5185
+   },
+   "surgical_status": {
+    "correct": 4,
+    "n": 8,
+    "missing": 0,
+    "accuracy": 0.5
+   },
+   "enhancement_pattern": {
+    "correct": 10,
+    "n": 17,
+    "missing": 0,
+    "accuracy": 0.5882
+   },
+   "stability": {
+    "correct": 52,
+    "n": 52,
+    "missing": 0,
+    "accuracy": 1.0
+   },
+   "new_finding": {
+    "correct": 37,
+    "n": 49,
+    "missing": 0,
+    "accuracy": 0.7551
+   },
+   "overall_summary": {
+    "correct": 19,
+    "n": 29,
+    "missing": 0,
+    "accuracy": 0.6552
+   },
+   "interval_change": {
+    "correct": 25,
+    "n": 39,
+    "missing": 0,
+    "accuracy": 0.641
+   },
+   "complication": {
+    "correct": 15,
+    "n": 15,
+    "missing": 0,
+    "accuracy": 1.0
+   },
+   "treatment_response": {
+    "correct": 3,
+    "n": 4,
+    "missing": 0,
+    "accuracy": 0.75
+   },
+   "resolution": {
+    "correct": 6,
+    "n": 10,
+    "missing": 0,
+    "accuracy": 0.6
+   }
+  }
+ },
+ "baseline": {
+  "micro": 0.5606,
+  "macro": 0.5236
+ },
+ "unparsed_rate": 0.0
+}

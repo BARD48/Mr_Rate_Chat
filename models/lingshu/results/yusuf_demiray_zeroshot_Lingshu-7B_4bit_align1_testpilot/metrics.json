@@ -1,0 +1,102 @@
+{
+ "model": "lingshu",
+ "owner": "yusuf_demiray",
+ "run": "zeroshot_Lingshu-7B_4bit_align1_testpilot",
+ "split": "test",
+ "sample": "test_pilot_50",
+ "date": "2026-12-14",
+ "config": {
+  "sample": "test_pilot_50",
+  "split": "test",
+  "align": true,
+  "slices": 5,
+  "img_size": 384,
+  "max_series": 2,
+  "model_id": "lingshu-medical-mllm/Lingshu-7B",
+  "use_4bit": true,
+  "adapter": null,
+  "train_sample": "train_pilot_150",
+  "train_source": "trainhard",
+  "epochs": 2,
+  "lr": 0.0001
+ },
+ "result": {
+  "n": 289,
+  "micro": 0.5848,
+  "macro": 0.5786,
+  "missing": 0,
+  "per_type": {
+   "measurement_change": {
+    "correct": 8,
+    "n": 12,
+    "missing": 0,
+    "accuracy": 0.6667
+   },
+   "lesion_location": {
+    "correct": 22,
+    "n": 54,
+    "missing": 0,
+    "accuracy": 0.4074
+   },
+   "surgical_status": {
+    "correct": 1,
+    "n": 8,
+    "missing": 0,
+    "accuracy": 0.125
+   },
+   "enhancement_pattern": {
+    "correct": 5,
+    "n": 17,
+    "missing": 0,
+    "accuracy": 0.2941
+   },
+   "stability": {
+    "correct": 48,
+    "n": 52,
+    "missing": 0,
+    "accuracy": 0.9231
+   },
+   "new_finding": {
+    "correct": 27,
+    "n": 49,
+    "missing": 0,
+    "accuracy": 0.551
+   },
+   "overall_summary": {
+    "correct": 16,
+    "n": 29,
+    "missing": 0,
+    "accuracy": 0.5517
+   },
+   "interval_change": {
+    "correct": 20,
+    "n": 39,
+    "missing": 0,
+    "accuracy": 0.5128
+   },
+   "complication": {
+    "correct": 14,
+    "n": 15,
+    "missing": 0,
+    "accuracy": 0.9333
+   },
+   "treatment_response": {
+    "correct": 4,
+    "n": 4,
+    "missing": 0,
+    "accuracy": 1.0
+   },
+   "resolution": {
+    "correct": 4,
+    "n": 10,
+    "missing": 0,
+    "accuracy": 0.4
+   }
+  }
+ },
+ "baseline": {
+  "micro": 0.5606,
+  "macro": 0.5236
+ },
+ "unparsed_rate": 0.0
+}
